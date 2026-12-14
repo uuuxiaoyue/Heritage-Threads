@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.env*
+*.zip
+*.rar
+*.log
+__pycache__/

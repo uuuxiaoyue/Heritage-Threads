@@ -1,0 +1,19 @@
+{
+  "data_version": "raw-v1-974f4a246f",
+  "schema_version": 1,
+  "importer": "pipeline.build v1",
+  "sha256": {
+    "excel": "62daa1eee623a89d95775eade283318dfe11cf6e551eceac5931efbff39fde80",
+    "rar": "5f4159c0fb624da681e75fec81b9dff2886ac0f89384a281196f34415eaf243e",
+    "samples": "974f4a246f836a046836a32999c5ac838378dc598775e71884d2ef13b7106978"
+  },
+  "sheet": "Sheet1",
+  "objects": 4312,
+  "fields": 28,
+  "sources": 8,
+  "archive_jpg": 4312,
+  "archive_verified": 0,
+  "archive_ambiguous": 91,
+  "archive_pending": 4221,
+  "demo_verified": 5
+}

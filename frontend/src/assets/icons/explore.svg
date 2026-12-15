@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 80 80"
+     fill="none"
+     aria-hidden="true">
+  <g stroke="currentColor"
+     stroke-width="1.6">
+    <rect x="14" y="14" width="16" height="16" rx="1.5"/>
+    <rect x="32" y="14" width="16" height="16" rx="1.5"
+          fill="currentColor"/>
+    <rect x="50" y="14" width="16" height="16" rx="1.5"/>
+
+    <rect x="14" y="32" width="16" height="16" rx="1.5"
+          fill="currentColor"/>
+    <rect x="32" y="32" width="16" height="16" rx="1.5"
+          fill="currentColor"/>
+    <rect x="50" y="32" width="16" height="16" rx="1.5"
+          fill="currentColor"/>
+
+    <rect x="14" y="50" width="16" height="16" rx="1.5"/>
+    <rect x="32" y="50" width="16" height="16" rx="1.5"
+          fill="currentColor"/>
+    <rect x="50" y="50" width="16" height="16" rx="1.5"/>
+  </g>
+</svg>

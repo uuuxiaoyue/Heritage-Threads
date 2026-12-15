@@ -8,3 +8,24 @@ Thumbs.db
 *.rar
 *.log
 __pycache__/
+
+.venv/
+frontend/dist/
+data/raw/
+data/media/
+data/processed/
+data/research/demo/
+*.sqlite*
+*.xlsx
+.pytest_cache/
+.local/
+
+# Local reference material and unlicensed media
+/docs/references/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.xls
+*.db
+*.tmp

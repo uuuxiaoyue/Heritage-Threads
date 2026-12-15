@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 80 80"
+     fill="none"
+     aria-hidden="true">
+  <g transform="translate(40 40)"
+     stroke="currentColor"
+     stroke-width="1.8">
+    <ellipse rx="18" ry="34"
+             transform="rotate(45)"/>
+    <ellipse rx="18" ry="34"
+             transform="rotate(-45)"/>
+    <path d="M0 -16 L16 0 L0 16 L-16 0Z"/>
+  </g>
+</svg>

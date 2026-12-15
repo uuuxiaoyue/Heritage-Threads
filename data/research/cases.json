@@ -1,0 +1,62 @@
+[
+  {
+    "main_id": "5491",
+    "museum_ref": "O136464",
+    "image_file": "136464.jpg",
+    "sha256": "ab5765db10da0620627ba8847805f521788ef8191fa971ed2a5dda20ee6eb736",
+    "source_url": "https://collections.vam.ac.uk/item/O136464/",
+    "n": "双龙柄陶瓷瓶",
+    "era": "600–700",
+    "type": "形制借鉴",
+    "ask": "陶瓶为何让人想到金属器？",
+    "zh": "馆方认为，这件瓶的造型明显受到中国西部邻近地区金属器的影响。"
+  },
+  {
+    "main_id": "5238",
+    "museum_ref": "O41227",
+    "image_file": "41227.jpg",
+    "sha256": "1274bbed96b3d5e822bedfe603a411a9f0fe6b1e9219c5a5a8768472342964e0",
+    "source_url": "https://collections.vam.ac.uk/item/O41227/",
+    "n": "银鎏金发簪",
+    "era": "618–907",
+    "type": "技艺吸收",
+    "ask": "银器工艺如何进入发饰？",
+    "zh": "馆方将唐代金银发饰的技法与风格都和波斯、萨珊银器联系起来。"
+  },
+  {
+    "main_id": "13132",
+    "museum_ref": "O77829",
+    "image_file": "77829.jpg",
+    "sha256": "8caca0b896871264d5e9d9d79d68d87622de773adc4f612084efa72e9f741cd7",
+    "source_url": "https://collections.vam.ac.uk/item/O77829/",
+    "n": "梅瓶",
+    "era": "1300–1400",
+    "type": "装饰转译",
+    "ask": "来自叙利亚的影响落在哪里？",
+    "zh": "这件梅瓶的装饰受叙利亚陶瓷影响。黑彩画在蓝绿色釉层之下。"
+  },
+  {
+    "main_id": "59802",
+    "museum_ref": "O40723",
+    "image_file": "40723.jpg",
+    "sha256": "4970bc40d0287ef4d819a6c6837b8e4666af06d699f0ec14d8cb59b42656aeac",
+    "source_url": "https://collections.vam.ac.uk/item/O40723/",
+    "n": "铜胎画珐琅杯碟",
+    "era": "1730–1745",
+    "type": "使用语境",
+    "ask": "画着欧洲人，就一定是外销品吗？",
+    "zh": "这套杯碟虽饰有欧洲人物，制作时却并未面向欧洲市场。"
+  },
+  {
+    "main_id": "117309",
+    "museum_ref": "O299116",
+    "image_file": "299116.jpg",
+    "sha256": "29c3ddd8928bd9e09b01a4fdaaff838a0c275e62550838e55e3536d69869425d",
+    "source_url": "https://collections.vam.ac.uk/item/O299116/",
+    "n": "玉珠项链",
+    "era": "20 世纪",
+    "type": "部件组合",
+    "ask": "一条项链，能写几个制作地？",
+    "zh": "玉珠可能在中国为西方市场雕刻，珐琅金扣则由欧洲或美国制造。"
+  }
+]

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 80 80"
+     fill="none"
+     aria-hidden="true">
+  <g transform="translate(40 40)">
+    <circle r="34"
+            stroke="currentColor"
+            stroke-width="1.1"/>
+
+    <g fill="currentColor"
+       fill-opacity="0.12"
+       stroke="currentColor"
+       stroke-width="1.6">
+      <path d="M0 -4 Q-23 -14 0 -29 Q23 -14 0 -4Z"/>
+      <path d="M0 -4 Q-23 -14 0 -29 Q23 -14 0 -4Z"
+            transform="rotate(90)"/>
+      <path d="M0 -4 Q-23 -14 0 -29 Q23 -14 0 -4Z"
+            transform="rotate(180)"/>
+      <path d="M0 -4 Q-23 -14 0 -29 Q23 -14 0 -4Z"
+            transform="rotate(270)"/>
+    </g>
+
+    <rect x="-5" y="-5"
+          width="10" height="10"
+          transform="rotate(45)"
+          fill="currentColor"/>
+  </g>
+</svg>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { imageUrl, type Detail, title } from "../api";
+import ResourceImage from "./ResourceImage.vue";
+import ImageViewer from "./ImageViewer.vue";
 const props = defineProps<{ item: Detail }>();
 const dialog = ref<HTMLDialogElement>();
 const state = ref("载入图片…");
@@ -20,12 +22,13 @@ watch(
       @click="dialog?.showModal()"
       :disabled="!!state"
     >
-      <img
+      <ResourceImage
         :key="item.image_id"
         :src="imageUrl(item.image_id, 'preview')"
         :alt="title(item) || ''"
-        @load="state = ''"
-        @error="state = '图片暂不可用'"
+        eager
+        @ready="state = ''"
+        @failed="state = '图片暂不可用'"
       />
       <span v-if="state">{{ state }}</span><span v-else class="magnify">⤢</span>
     </button>
@@ -33,14 +36,10 @@ watch(
     <dialog
       ref="dialog"
       class="zoom"
-      @click="dialog?.close()"
       aria-label="图片预览"
     >
       <button autofocus aria-label="关闭图片">×</button
-      ><img
-        :src="imageUrl(item.image_id, 'preview')"
-        :alt="title(item) || ''"
-      />
+      ><ImageViewer :src="imageUrl(item.image_id, 'original')" :alt="title(item) || ''" />
     </dialog>
   </div>
   <div class="missing" v-else>暂无已核验的可展示图片</div>

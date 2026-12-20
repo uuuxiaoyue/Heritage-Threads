@@ -3,7 +3,18 @@ import { useCatalog } from "../stores/catalog";
 import { title, display } from "../api";
 import Picture from "./Picture.vue";
 import Lookup from "./Lookup.vue";
+import ResourceImage from "./ResourceImage.vue";
+import "../styles/study.css";
+import { watch } from "vue";
+import { images } from "../resources/images";
 const s = useCatalog();
+watch(() => [s.id, s.visibleSamples] as const, ([id, samples], _, cleanup) => {
+  const i = samples.findIndex(x => x.main_id === id);
+  if (i < 0) return;
+  const controller = new AbortController();
+  cleanup(() => controller.abort());
+  void images.preload(samples.slice(i + 1, i + 3).flatMap(x => x.thumb ? [x.thumb] : []), controller.signal);
+});
 defineProps<{ label: string }>();
 </script>
 <template>
@@ -44,16 +55,16 @@ defineProps<{ label: string }>();
     </div>
     <footer>
       <div>
-        展图样本 <small>{{ s.samples.length }} 件</small>
+        展图样本 <small>显示 {{ s.visibleSamples.length }} / {{ s.samples.length }} 件</small>
       </div>
       <button
-        v-for="x in s.samples"
+        v-for="x in s.visibleSamples"
         :key="x.main_id" :data-id="x.main_id"
         :title="title(x) || ''"
         :aria-pressed="s.id === x.main_id"
         @click="s.select(x.main_id)"
       >
-        <img :src="x.thumb!" :alt="title(x) || ''" />
+        <ResourceImage :src="x.thumb!" :alt="title(x) || ''" />
       </button>
       <small class="local">课程研究 · 本地阅览</small>
     </footer>

@@ -1,0 +1,660 @@
+#atlas {
+  --a: #d9ab72;
+  padding-top: 22px;
+}
+#atlas .intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+#atlas h2 {
+  font-size: clamp(32px, 3vw, 50px);
+  letter-spacing: 5px;
+}
+#atlas .intro small {
+  margin-left: 14px;
+}
+#atlas .intro p {
+  color: #bbc5c9;
+  margin: 0;
+}
+#atlas .modes {
+  display: flex;
+  gap: 10px;
+}
+.modes button {
+  border: 1px solid #ffffff29;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border-radius: 5px;
+}
+#atlas .modes small {
+  display: block;
+  margin: 0;
+  font: 12px Georgia;
+  letter-spacing: 1.2px;
+}
+.modes svg {
+  width: 36px;
+  fill: currentColor;
+  opacity: 0.85;
+}
+.modes button[aria-pressed="true"] {
+  background: #ebd7ae;
+  color: #111d25;
+}
+.modes button[aria-pressed="true"] small {
+  color: #624b2d;
+}
+#loom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 24%);
+  gap: 3%;
+  border-top: 1px solid #ffffff26;
+}
+#swatches {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  align-items: center;
+}
+#swatches button,
+#chips button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+  border: 1px solid transparent;
+  padding: 4px 7px;
+  border-radius: 4px;
+}
+#swatches button[aria-pressed="true"],
+#chips button {
+  border-color: var(--tone);
+  color: var(--tone);
+}
+#swatches i,
+#chips i {
+  width: 10px;
+  height: 10px;
+  display: inline-block;
+  background: var(--tone);
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+#swatches em {
+  font: 14px Georgia;
+  color: #a4b2bc;
+}
+#board {
+  position: relative;
+  isolation: isolate;
+  transition: height 0.6s;
+}
+#board .tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border-radius: 8%;
+  transition:
+    transform 0.85s cubic-bezier(0.22, 0.78, 0.18, 1),
+    width 0.85s,
+    height 0.85s,
+    opacity 0.3s;
+  overflow: visible;
+  z-index: 2;
+  will-change: transform;
+  background: var(--tone);
+}
+.tile .disc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  border-radius: inherit;
+  overflow: hidden;
+  transition: transform 0.25s;
+  background: linear-gradient(140deg, #ffffff28, #0002);
+}
+.disc svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.disc img {
+  position: absolute;
+  inset: 11%;
+  width: 78%;
+  height: 78%;
+  border-radius: 50%;
+  object-fit: cover;
+  outline: 1px solid #fff4cb;
+  transition: transform 0.25s;
+}
+#board .tile[aria-pressed="true"] {
+  outline: 2px solid #ffdc97;
+  outline-offset: 2px;
+  z-index: 3;
+}
+#board .tile:hover,
+#board .tile:focus-visible {
+  z-index: 5;
+  opacity: 1 !important;
+}
+.tile:hover .disc,
+.tile:focus-visible .disc {
+  transform: scale(1.15);
+  box-shadow: 0 6px 22px #000a;
+}
+.tile:hover img {
+  transform: scale(1.08);
+}
+.disc b {
+  position: absolute;
+  display: flex;
+  bottom: 5%;
+  left: 5%;
+  gap: 3px;
+}
+.disc b i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid #fff;
+}
+#gridlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#gridlines div {
+  position: absolute;
+  color: #bfccd2;
+  font-size: 14px;
+}
+#gridlines .division {
+  border-left: 1px dashed #ffffff25;
+  top: 0;
+  height: 100%;
+  padding-left: 4px;
+}
+#gridlines .track {
+  height: 1px;
+  background: #ffffff21;
+  left: 0;
+  width: 100%;
+}
+#previewBox {
+  border-left: 1px solid #ffffff22;
+  padding: 17px 0 0 8%;
+}
+#previewBox img {
+  height: clamp(220px, 34vh, 460px);
+  background: #070b10;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+#previewBox h3,
+#single h3 {
+  font:
+    normal 25px/1.4 SimSun,
+    serif;
+  margin: 12px 0 4px;
+}
+#chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+#previewBox .row {
+  flex-wrap: wrap;
+}
+#previewBox .row a,
+#single a {
+  font-size: 14px;
+}
+#inspect {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin-top: 12px;
+}
+#atlas .under {
+  padding-top: 12px;
+  margin-top: 13px;
+  border-top: 1px solid #ffffff24;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #aebfc7;
+  gap: 10px;
+}
+#atlas .under button {
+  flex-shrink: 0;
+  color: #eed09c;
+}
+#single {
+  width: min(900px, 95%);
+}
+#single img {
+  height: 52vh;
+  background: #091017;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+#single .imageWindow {
+  overflow: auto;
+}
+#single img.enlarge {
+  height: auto;
+  width: 175%;
+  max-width: none;
+  cursor: zoom-out;
+}
+#single .row {
+  flex-wrap: wrap;
+}
+#single p {
+  margin: 10px 0;
+}
+#single .other {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+#single .other img {
+  height: 55px;
+  width: 55px;
+  object-fit: cover;
+}
+#single .other button {
+  padding: 0;
+}
+#single .other button:hover {
+  outline: 1px solid gold;
+}
+#cardnote {
+  color: #e6c78c;
+  margin: 13px 0;
+  font-size: 15px;
+}
+@media (min-width: 1001px) {
+  #routes {
+    gap: 14px;
+  }
+  #routes button {
+    font-size: 15px;
+  }
+}
+@media (max-width: 1080px) {
+  header small {
+    display: none;
+  }
+  .modes button {
+    padding: 9px;
+  }
+  #atlas .intro h2 {
+    font-size: 30px;
+  }
+}
+@media (max-width: 900px) {
+  #atlas .intro {
+    align-items: start;
+    flex-direction: column;
+  }
+  #loom {
+    display: block;
+  }
+  #previewBox {
+    border: 0;
+    border-top: 1px solid #ffffff26;
+    margin-top: 12px;
+    padding: 12px 0;
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    gap: 15px;
+  }
+  #previewBox img {
+    height: 200px;
+  }
+  #previewBox .cap {
+    display: none;
+  }
+  #inspect {
+    margin: 0;
+  }
+  .modes {
+    width: 100%;
+  }
+  .modes button {
+    flex: 1;
+    justify-content: center;
+  }
+  #atlas .intro small {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  #atlas {
+    padding-top: 14px;
+  }
+  #routes button {
+    font-size: 14px;
+  }
+  #routes {
+    gap: 9px;
+  }
+  #atlas .modes {
+    gap: 6px;
+  }
+  .modes button {
+    padding: 9px 2px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .modes svg {
+    width: 21px;
+  }
+  #atlas .modes small {
+    display: none;
+  }
+  #swatches {
+    gap: 0;
+    padding: 7px 0;
+  }
+  #swatches button {
+    font-size: 13px;
+    padding: 4px 6px;
+  }
+  #atlas .intro p {
+    font-size: 14px;
+  }
+  #atlas .intro {
+    margin-bottom: 12px;
+  }
+  #previewBox h3 {
+    margin-top: 0;
+    font-size: 19px;
+  }
+  #gridlines div {
+    font-size: 12px;
+  }
+  .disc b i {
+    width: 7px;
+    height: 7px;
+  }
+  #previewBox .row {
+    gap: 10px;
+  }
+  #previewBox img {
+    height: 175px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #board .tile,
+  #board {
+    transition: none;
+  }
+}
+#flip {
+  margin-left: auto;
+  color: #e9c88f;
+  border: 1px solid #ffffff35;
+  border-radius: 20px;
+  font-size: 14px;
+  padding: 4px 12px;
+}
+.glyph,
+.glyph svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.glyph {
+  opacity: 0;
+  transform: rotate(-55deg) scale(0.6);
+  transition: 0.55s;
+}
+.engraved .glyph {
+  opacity: 1;
+  transform: none;
+}
+.engraved .disc {
+  opacity: 0;
+}
+#board.engraved .tile {
+  background: transparent;
+  border-radius: 50%;
+}
+#glyphHint {
+  color: #cfbd99;
+  font-size: 14px;
+  padding: 8px 0;
+}
+#lab {
+  padding: 22px 0;
+}
+#lab h2 {
+  font-size: clamp(24px, 2.7vw, 44px);
+}
+#lmode,
+.labTop,
+#caseRail {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.labTop {
+  justify-content: space-between;
+}
+#lmode button {
+  padding: 9px 10px;
+  color: #c0cbd0;
+  border-bottom: 2px solid transparent;
+}
+#lmode button[aria-pressed="true"] {
+  color: #efcc95;
+  border-color: currentColor;
+}
+#labcaption {
+  color: #b9c3ca;
+  margin: 7px 0 12px;
+}
+.labBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26%;
+  gap: 3%;
+  border-top: 1px solid #ffffff25;
+}
+.diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 59vh;
+  overflow: visible;
+}
+.diagram text {
+  font:
+    16px "Microsoft YaHei",
+    sans-serif;
+}
+.action {
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.action:hover {
+  opacity: 1;
+  filter: brightness(1.3);
+}
+#labscene {
+  padding-top: 12px;
+}
+#labside {
+  padding: 22px 0 0 7%;
+  border-left: 1px solid #ffffff24;
+}
+#labside h3 {
+  font:
+    normal 25px SimSun,
+    serif;
+  margin: 15px 0 4px;
+}
+#labside p {
+  line-height: 1.85;
+  color: #d7dfdf;
+  margin: 15px 0;
+}
+.labphoto {
+  height: clamp(220px, 34vh, 410px);
+  background: #070b10;
+}
+#caseRail {
+  border-top: 1px solid #ffffff24;
+  padding-top: 12px;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+#caseRail img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+#caseRail button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 30px;
+}
+#caseRail button[aria-pressed="true"] {
+  color: var(--tone, #e7c38e);
+  border-color: currentColor;
+}
+#caseRail button:disabled {
+  opacity: 0.25;
+}
+#caseRail span {
+  padding-right: 9px;
+}
+.stack {
+  height: 46vh;
+  background: #06090b;
+  position: relative;
+  overflow: hidden;
+  margin: 7px 0;
+}
+.stack img,
+#seam {
+  position: absolute;
+  inset: 0;
+}
+#seam {
+  width: 2px;
+  background: #ffe6ac;
+}
+#slide {
+  padding: 0;
+  accent-color: #eacc90;
+  cursor: ew-resize;
+}
+.palette {
+  border-bottom: 1px solid #fff2;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+}
+.palette i {
+  display: inline-block;
+  width: 20%;
+  height: 36px;
+  margin-top: 14px;
+}
+@media (max-width: 920px) {
+  .labBody {
+    display: block;
+  }
+  #labside {
+    border: 0;
+    padding: 16px 0;
+  }
+  .diagram {
+    min-width: 620px;
+  }
+  #labscene {
+    overflow-x: auto;
+  }
+  #lmode {
+    gap: 3px;
+  }
+  #lmode button {
+    font-size: 14px;
+    padding: 5px;
+  }
+  #caseRail img {
+    width: 32px;
+    height: 32px;
+  }
+  #routes {
+    gap: 6px;
+  }
+  #routes button {
+    padding: 6px 3px;
+    font-size: 13px;
+  }
+  #flip {
+    margin: 4px 0;
+  }
+  .stack {
+    height: 39vh;
+  }
+}
+.co button {
+  display: grid;
+  grid-template-columns: 40px 1fr 18px;
+  gap: 8px;
+  font-size: 14px;
+  width: 100%;
+  align-items: center;
+  padding: 3px 0;
+}
+.co i {
+  height: 6px;
+  border-radius: 3px;
+}
+.stack canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#labscene:has(canvas) #slide,
+#labscene:has(canvas) #blend {
+  visibility: hidden;
+}
+@media (max-width: 580px) {
+  #labscene .row {
+    gap: 1px;
+  }
+  #labscene .outline {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+}

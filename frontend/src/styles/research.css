@@ -1,0 +1,137 @@
+:where(.study, .drawer, .zoom) button,
+:where(.study, .drawer, .zoom) input {
+  font: inherit;
+  border: none;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+:where(.study, .drawer, .zoom) button,
+:where(.study, .drawer, .zoom) a {
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+:where(.study, .drawer, .zoom) button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+:where(.study, .drawer, .zoom) a,
+:where(.study, .drawer, .zoom) button:hover {
+  color: var(--color-accent);
+}
+:where(.study, .drawer, .zoom) :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+:where(.drawer, .zoom) {
+  border: 0;
+  padding: 0;
+  background: var(--color-surface);
+  color: inherit;
+}
+:where(.drawer, .zoom)::backdrop {
+  background: #090c0ba8;
+}
+.drawer {
+  margin-left: auto;
+  width: min(540px, 96vw);
+  height: 100dvh;
+  max-height: none;
+  overflow: auto;
+}
+.drawer section {
+  padding: 0 30px 40px;
+  overflow-wrap: anywhere;
+}
+.drawer header {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+  z-index: 1;
+  padding: 12px 0;
+  color: var(--color-accent);
+}
+.drawer header button,
+.zoom > button {
+  font-size: 26px;
+  width: 42px;
+}
+.drawer h2 {
+  font-size: 28px;
+}
+.drawer .photo {
+  height: 32vh;
+}
+.drawer dl {
+  font-size: 14px;
+  margin: 30px 0;
+  line-height: 1.95;
+}
+.drawer dd {
+  white-space: pre-wrap;
+}
+.zoom {
+  margin: auto;
+  background: #131615;
+}
+.zoom button {
+  position: absolute;
+  right: 0;
+  background: var(--color-bg);
+}
+.zoom img {
+  display: block;
+  width: 86vw;
+  height: 86vh;
+  object-fit: contain;
+}
+@media (max-width: 880px) {:where(.study, .drawer, .zoom) .stage {
+    grid-template-columns: 1fr;
+  }
+.study {
+    padding-left: 96px;
+  }
+:where(.study, .drawer, .zoom) .label span,
+:where(.study, .drawer, .zoom) .local {
+    display: none;
+  }
+:where(.study, .drawer, .zoom) footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+:where(.study, .drawer, .zoom) form {
+    width: 44vw;
+  }
+:where(.study, .drawer, .zoom) .photo {
+    height: 40vh;
+  }
+.app-nav {
+    width: 56px;
+  }
+:where(.study, .drawer, .zoom) .label {
+    font-size: 17px;
+  }
+:where(.study, .drawer, .zoom) header {
+    flex-wrap: wrap;
+  }
+.drawer section {
+    padding-inline: 18px;
+  }
+}
+.drawer .picture { text-align: center; min-width: 0; }
+.drawer .photo {
+  position: relative; display: grid; place-items: center;
+  width: 100%; background: #141716;
+}
+.drawer .photo > span:not(.resource-image) {
+  position: absolute; background: #181c1bdd; padding: 2px 10px;
+}
+.drawer .picture small { display: block; text-align: left; margin-top: 10px; }
+.drawer header { display: flex; align-items: center; justify-content: space-between; }
+.drawer h2 { font-family: var(--serif); }
+.drawer dl { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 10px 16px; }
+.drawer dt, .drawer small { color: var(--color-text-secondary); }
+.compare-actions { display: flex; gap: 12px; }
+.compare-actions button { border: 1px solid var(--color-border); padding: 8px 12px; }

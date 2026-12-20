@@ -1,0 +1,187 @@
+.study {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 5vh 6vw 5vh max(118px, 12vw);
+  gap: var(--gap);
+}
+.study header,
+.study footer,
+.study form,
+.study .action,
+.study .label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.study .label {
+  font: 600 21px var(--serif);
+  letter-spacing: 0.14em;
+  gap: 24px;
+}
+.study .label span,
+.study small,
+.study p,
+.study dt,
+.study form,
+.study .missing {
+  color: var(--color-text-secondary);
+}
+.study .label span {
+  font:
+    14px "Microsoft YaHei",
+    sans-serif;
+  letter-spacing: 0.04em;
+  padding-left: 24px;
+  border-left: 1px solid var(--color-border);
+}
+.study form {
+  position: relative;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-border);
+  padding: 9px 0;
+  width: min(285px, 32vw);
+  font-size: 14px;
+}
+.study input {
+  width: 100%;
+  min-width: 0;
+}
+.study input::placeholder {
+  color: var(--color-text-secondary);
+}
+.study .results {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: max(100%, 300px);
+  max-height: 60vh;
+  overflow: auto;
+  z-index: 4;
+  padding: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.study .results button {
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  color: var(--color-text);
+}
+.study .results button:hover {
+  background: var(--color-border);
+}
+.study .stage {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 6vw;
+  align-items: center;
+}
+.study .picture {
+  text-align: center;
+  min-width: 0;
+}
+.study .photo {
+  height: clamp(310px, 54vh, 720px);
+  width: 100%;
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #141716;
+}
+.study .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+}
+.study .photo > span:not(.resource-image) {
+  position: absolute;
+  background: #181c1bdd;
+  padding: 2px 10px;
+}
+.study .magnify {
+  bottom: 12px;
+  right: 12px;
+  font-size: 22px;
+}
+.study .picture small {
+  display: block;
+  margin-top: 10px;
+  text-align: left;
+  font-size: 12px;
+}
+.study article {
+  max-width: 420px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.study .eyebrow,
+.study footer div {
+  color: var(--color-accent);
+  letter-spacing: 0.12em;
+  font-size: 14px;
+}
+.study h1,
+.study h2 {
+  font: 500 clamp(32px, 3.1vw, 62px)/1.4 var(--serif);
+  letter-spacing: 0.07em;
+  margin: 14px 0 3vh;
+}
+.study dl {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: 10px 16px;
+}
+.study article dl {
+  padding: 2.5vh 0;
+  border-block: 1px solid var(--color-border);
+}
+.study article p {
+  font-size: 14px;
+  line-height: 1.9;
+}
+.study .action {
+  padding: 10px 18px;
+  gap: 36px;
+  border: 1px solid #84785f;
+  color: var(--color-accent);
+  margin-top: 3vh;
+}
+.study .action:hover {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+.study footer {
+  justify-content: flex-start;
+  gap: 14px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 3vh;
+}
+.study footer div {
+  margin-right: 18px;
+}
+.study footer small {
+  display: block;
+  letter-spacing: 0.08em;
+}
+.study footer button {
+  border: 1px solid transparent;
+  padding: 4px;
+}
+.study footer img {
+  display: block;
+  width: clamp(46px, 5vw, 78px);
+  height: clamp(46px, 5vw, 78px);
+  object-fit: contain;
+  background: #101312;
+}
+.study footer button:hover {
+  border-color: var(--color-text-secondary);
+}
+.study footer button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+}
+.study .local {
+  margin-left: auto;
+}

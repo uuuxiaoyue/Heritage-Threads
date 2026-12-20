@@ -3,6 +3,7 @@ import { ref, onMounted } from "vue";
 import { useCatalog } from "../stores/catalog";
 import { display, title } from "../api";
 import Picture from "./Picture.vue";
+import CandidatePictures from "./CandidatePictures.vue";
 defineEmits(["close"]);
 const s = useCatalog(),
   panel = ref<HTMLDialogElement>();
@@ -25,6 +26,7 @@ onMounted(() => panel.value?.showModal());
       </header>
       <h2>{{ title(s.detail) }}</h2>
       <Picture :item="s.detail" />
+      <CandidatePictures :main-id="s.id" />
       <dl>
         <template
           v-for="k in [
@@ -58,6 +60,10 @@ onMounted(() => panel.value?.showModal());
         >馆方记录 ↗</a
       >
       <p>原表第 {{ s.detail.excel_row }} 行 · 双语字段含机翻</p>
+      <div class="compare-actions">
+        <button @click="s.toggleCompare(s.id)">{{ s.compare.includes(s.id) ? "移出对照" : "加入对照" }}</button>
+        <button v-if="s.compare.length === 2" @click="panel?.close(); s.comparing = true">打开双器对照</button>
+      </div>
     </section>
     <button v-else @click="panel?.close()">
       {{ s.error || "正在读取" }} · 关闭

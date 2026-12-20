@@ -1,0 +1,39 @@
+.app-nav {
+  position: fixed;
+  z-index: 3;
+  left: 1.4vw;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  width: 72px;
+  gap: clamp(22px, 5vh, 50px);
+}
+.app-nav a {
+  position: relative;
+  text-decoration: none;
+  color: #948b77;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+.app-nav svg {
+  display: block;
+  width: 44px;
+  margin: 0 auto 6px;
+}
+.app-nav .router-link-active {
+  color: #e0c89a;
+}
+.app-nav a:hover {
+  color: #f2ddba;
+}
+.app-nav .router-link-active:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20px;
+  background: currentColor;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+}

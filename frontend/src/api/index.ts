@@ -5,6 +5,10 @@ export interface Item {
   museum_ref: string | null;
   name: string | null;
   material_raw: string | null;
+  date_raw: string | null;
+  category_raw: string | null;
+  technique_raw: string | null;
+  location_raw: string | null;
   caption: string | null;
   image_id: string | null;
   thumb: string | null;
@@ -24,6 +28,45 @@ export interface Catalog {
   total: number;
   data_version: string;
 }
+export interface CleanedRecord {
+  Main_ID: number;
+  博物馆: string;
+  索引号: string;
+  名称: string;
+  分类: string[];
+  材质: string[];
+  技法: string[];
+  纹样: string[];
+  纹样证据字段: Record<string, string[]>;
+  起始年: number | null;
+  终止年: number | null;
+  年代依据: string;
+  年代原文: string;
+  来源地: { 地点: string; 角色: string }[];
+  来源地原文: string;
+  作者: string;
+  未映射词: Record<string, string[]>;
+}
+export interface PictureCandidate {
+  filename: string;
+  asset_id: string;
+  status: "candidate" | "ambiguous" | "unmatched";
+  evidence: string;
+  thumb: string;
+  preview: string;
+}
+export interface CollectionItem extends CleanedRecord {
+  图片候选数: number;
+  候选缩略图: string | null;
+}
+export interface CollectionPage { total: number; items: CollectionItem[]; offset: number; limit: number }
+export interface CollectionFacets { museums: string[]; motifs: string[] }
+export const getCollection = (params: URLSearchParams, signal?: AbortSignal) =>
+  get<CollectionPage>("collection?" + params.toString(), signal);
+export const getCollectionFacets = (signal?: AbortSignal) => get<CollectionFacets>("collection/facets", signal);
+export const getCleaned = (signal?: AbortSignal) => get<CleanedRecord[]>("cleaned", signal);
+export const getPictureCandidates = (id: string, signal?: AbortSignal) =>
+  get<PictureCandidate[]>("objects/" + encodeURIComponent(id) + "/candidates", signal);
 const base = "/api/v1/";
 export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   const r = await fetch(base + path, { signal });

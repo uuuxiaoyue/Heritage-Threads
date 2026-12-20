@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>器物有声 · 文明相遇，器物新生</title>
+  <link rel="stylesheet" href="overview.css" />
+  <link rel="stylesheet" href="navigation.css" /><link
+    rel="stylesheet"
+    href="atlas.css"
+  />
+  <header>
+    <div>
+      <svg width="36" height="40" viewBox="0 0 36 40" id="mark"></svg
+      ><b>器物有声</b> <small>HERITAGE IN THREADS</small>
+    </div>
+    <div id="routes">
+      <button id="gotoOverview" onclick="overviewPage()"><span aria-hidden="true">◇</span>馆藏总览</button>
+      <button id="gotoAtlas" onclick="enterAtlas()"><span aria-hidden="true">▦</span>万象探索</button>
+      <button id="gotoExchange" type="button"><span aria-hidden="true">◎</span>文明互鉴</button>
+    </div>
+    <nav>
+      <button id="pause"></button><button id="audio">♬　听纹谱</button
+      ><button onclick="info.showModal()">数据说明</button>
+    </nav>
+  </header>
+  <div id="explore">
+    <div class="expHead">
+      <h2 id="atlasTitle">万象探索</h2>
+      <small id="allcount"></small
+      ><button class="outline" onclick="viewObject()">观物 · 放大</button>
+    </div>
+    <div id="switcher"></div>
+    <p id="guidance"></p>
+    <div id="lab" hidden>
+      <div class="labBody">
+        <div>
+          <div id="labscene"></div>
+          <div id="caseRail"></div>
+        </div>
+        <div id="labside"></div>
+      </div>
+    </div>
+    <div id="atlas">
+      <div id="loom">
+        <div>
+          <div id="swatches"></div>
+          <div id="glyphHint" hidden>
+            花瓣数表示材质组，外圈七段对应七类纹样。白针从正上方顺时针表示起始年（25–2011）。<br />4
+            陶瓷　5 丝织　6 金属　7 玉石　8 绘画版画　9 漆木　10 牙雕
+          </div>
+          <div id="board"><div id="gridlines"></div></div>
+          <div class="under">
+            <span id="readout"></span
+            ><button
+              onclick="document.getElementById('legendInfo').showModal()"
+            >
+              图例与选样
+            </button>
+          </div>
+        </div>
+        <div id="previewBox"></div>
+      </div>
+    </div>
+  </div>
+  <dialog id="single">
+    <div class="row">
+      <span class="gold">观物　/　原图细读</span
+      ><button onclick="this.closest('dialog').close()">关闭</button>
+    </div>
+    <div id="objectInfo"></div>
+  </dialog>
+  <dialog id="legendInfo">
+    <div class="row">
+      <h2>读纹谱</h2>
+      <button onclick="this.closest('dialog').close()">关闭</button>
+    </div>
+    <p>
+      从 ChinaVis 样表选取 36 件 V&A
+      藏品，按馆方记录与实物图人工标注。每格一件，主题包含器物造型与画面题材。底色为首要标签，小圆点为其他标签，边角细线是装饰。多标签分别计数，同一器物只显示一次。
+    </p>
+    <p>
+      观域按制作地分组，朝鲜指朝鲜半岛。涉及多地制作或地点存疑的个案单列。分组只描述本次选样，不代表各地真实藏品数量。
+    </p>
+    <p>
+      观时按 V&A
+      年代范围排布，图块中心为起始年，右侧的线延伸至结束年。年代接近或图样相似只提供比较线索。
+    </p>
+    <small
+      >图像 © Victoria and Albert Museum,
+      London　·　点击观物查阅对应馆藏档案</small
+    >
+  </dialog>
+  <div id="overview" hidden>
+    <div class="row lead">
+      <div>
+        <h1>一线一物，织见八馆</h1>
+        <p>同一种材料，在哪些馆藏里相遇？点选馆名或材质，追踪每一根丝线。</p>
+      </div>
+      <div class="stats">
+        <span><em>4,312</em>藏品记录</span><span><em>8</em>馆名标签</span
+        ><span><em>7</em>材质分组</span>
+      </div>
+    </div>
+    <main>
+      <section>
+        <div id="views">
+          <button>❖　八瓣团花</button><button>≋　文明织锦</button
+          ><button>∿　岁月长河</button>
+        </div>
+        <div class="row">
+          <span class="sub">收藏机构　 /　件数</span
+          ><button class="outline" id="reset">全部显示</button
+          ><span class="sub">材质分组　 /　件数</span>
+        </div>
+        <div id="chart">
+          <canvas></canvas><canvas id="motion"></canvas>
+          <div hidden id="hint"></div>
+        </div>
+        <div class="summary">
+          <div id="summary"></div>
+          <button class="outline" id="open">查阅记录</button>
+        </div>
+      </section>
+      <aside>
+        <div class="row">
+          <span class="gold">藏品拾遗</span>
+          <div id="dots"></div>
+        </div>
+        <figure><img id="pic" /><button id="next">换一件　⟳</button></figure>
+        <h2 id="name"></h2>
+        <div id="meta" class="sub"></div>
+        <p id="note"></p>
+        <button id="locate" class="outline">在图中定位</button>
+      </aside>
+    </main>
+  </div>
+  <footer>
+    <span>ChinaVis 2024　/　数智互鉴　·　样例数据</span
+    ><span
+      >图像 © Victoria and Albert Museum, London
+      等　·　纹样相似不代表传播关系。</span
+    >
+  </footer>
+  <dialog id="info">
+    <div class="row">
+      <h2>数据说明</h2>
+      <button onclick="info.close()">关闭</button>
+    </div>
+    <p>
+      万象互鉴选取 36 件 V&A
+      藏品，按馆方记录与图像标注。万花筒与文明之河展示其中五件有跨文化说明的器物。
+    </p>
+    <p>
+      团花从正上方顺时针按左侧馆名排列。每瓣外缘的彩弧标出馆内材质占比，八瓣等大方便比较。花丝与光点用于装饰。河流按起始年每
+      200
+      年汇总，曲线在分段间平滑过渡。起始年可能是宽泛断代的下界，峰值不能解释为当年产量。移动光点仅提示阅读方向。
+    </p>
+    <p>
+      织锦图左侧为收藏机构，右侧为材质。节点间距固定，按记录数分配线束宽度。细线会重叠，请以标注件数为准。选一端可看另一端的分布，两端同时选中可查交集。声音按右侧顺序合成，响度随件数变化。
+    </p>
+    <p>
+      官方说明列出七馆，表格另含北京故宫专题 235 条，按原表八个标签保留。4,312
+      个 Main_ID 各计一次。收藏地不等于产地，连线不代表传播路线。
+    </p>
+    <p>
+      英文材质字段按丝、其他纤维、陶瓷、金属、玻璃玉石等关键词依次匹配，复合材料取首个匹配组。未匹配归其他，空缺另列。中英名称沿用样表，可能存在翻译偏差。右栏为独立选编的六件样品，可定位到所在分组。
+    </p>
+    <p>
+      图片及记录来自各馆，限课程研究演示。<a
+        href="https://chinavis.org/2024/challenge.html"
+        target="_blank"
+        >赛题原文</a
+      >　<a href="https://chinavis.org/2024/document/channel2_dataDes.docx"
+        >数据说明</a
+      >
+    </p>
+  </dialog>
+  <dialog id="records">
+    <div class="row">
+      <h2 id="total"></h2>
+      <button onclick="records.close()">关闭</button>
+    </div>
+    <input placeholder="搜索中英文名称、材质或 Main_ID" id="search" />
+    <div id="list"></div>
+    <button id="more">加载更多</button>
+  </dialog>
+  <script src="data-source.js"></script>
+  <script src="lab.js"></script>
+  <script src="atlas.js"></script>
+  <script src="navigation.js"></script>
+  <script src="overview.js"></script>
+  <script src="bridge.js"></script>
+</html>

@@ -12,12 +12,24 @@ export const useCatalog = defineStore("catalog", () => {
     loading = ref(false),
     open = ref(false),
     compare = ref<string[]>([]);
+  const comparing = ref(false);
+  function toggleCompare(key: string) {
+    if (compare.value.includes(key)) compare.value = compare.value.filter(id => id !== key);
+    else compare.value = [...compare.value.slice(-1), key];
+  }
   const index = computed(
     () => new Map(data.value?.items.map((r) => [r.main_id, r])),
   );
   const samples = computed(
     () => data.value?.items.filter((x) => x.thumb) ?? [],
   );
+  // The temporary study strip is deliberately bounded independently of the catalog.
+  const visibleSamples = computed(() => {
+    const first = samples.value.slice(0, 12);
+    const selected = samples.value.find((x) => x.main_id === id.value);
+    return selected && !first.some((x) => x.main_id === selected.main_id)
+      ? [...first.slice(0, 11), selected] : first;
+  });
   const id = computed(() =>
     String(
       route.query.object ??
@@ -82,8 +94,11 @@ export const useCatalog = defineStore("catalog", () => {
     loading,
     open,
     compare,
+    comparing,
+    toggleCompare,
     index,
     samples,
+    visibleSamples,
     id,
     load,
     select,

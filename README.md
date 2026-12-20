@@ -1,6 +1,14 @@
 # Heritage-Threads
 
-ChinaVis 2024「数智互鉴」课程研究。总览、探索、互鉴目前共用真实器物查阅界面，分别保留独立页面入口。搜索 Main_ID 59802 查看样本，搜索 130981 检查无展图状态。
+ChinaVis 2024「数智互鉴」课程研究。根路径进入保留原设计的器物展厅。总览、探索、互鉴分别使用独立路由。新版公共查阅工具保留在 /workbench/overview、/workbench/explore 和 /workbench/exchange。
+
+## 展厅与数据
+
+原版展厅代码保留在 frontend/exhibition/，选样索引和本地展图位于 data/exhibition/，由后端通过 /legacy 提供。Vue 页面使用独立展厅容器隔离原版样式。公共查阅工具使用新版 SQLite API。两者的统计口径和数据版本需分别核对。
+
+默认的 /overview、/explore、/exchange 使用原版展厅的配色、导航和图形设计。展厅由 Vue 路由管理，探索和互鉴从 SQLite 接入清洗记录。原版精选可通过 /curated/explore 和 /curated/exchange 查看。Vue 研究视图保留在 /research/explore 和 /research/exchange，公共工具工作台位于 /workbench/ 下。候选图片需核验归属。
+
+图片资源仅在获准的本地环境使用，需通过团队批准的资源包另行放置。Git 忽略规则会排除未跟踪的图片。新版运行包还需包含 data/processed、data/media 和清单。目录、候选图片和重建方法见 [数据说明](docs/data-layout.md)。
 
 ## 新成员起步
 
@@ -10,6 +18,7 @@ ChinaVis 2024「数智互鉴」课程研究。总览、探索、互鉴目前共�
 python -m venv .venv
 .venv/Scripts/python -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
+npm --prefix frontend run build
 ```
 
 请向数据负责人何亚熹索取与 data/manifests/dataset.json 匹配的内部数据包，解包到仓库根目录，确保只有一层 data/。共享渠道由团队另行确认。无需克隆其他仓库。以下两种方式任选其一。
@@ -23,7 +32,7 @@ npm --prefix frontend ci
 .venv/Scripts/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
-另开终端运行 `npm --prefix frontend run dev`。打开 http://localhost:5173/ ，API 文档 http://127.0.0.1:8000/docs 。Vite 代理 /api，若 5173 被占用按终端显示的端口访问。调整后端端口须同步 frontend/vite.config.ts。
+另开终端运行 `npm --prefix frontend run dev`。打开 http://localhost:5173/ ，API 文档 http://127.0.0.1:8000/docs 。Vite 代理 /api 和 /legacy。若 5173 被占用按终端显示的端口访问。调整后端端口可设置 VITE_API_TARGET。
 
 ## 单服务课程演示
 

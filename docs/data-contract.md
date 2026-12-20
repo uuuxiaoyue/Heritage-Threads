@@ -11,6 +11,8 @@ objects.main_id 是 TEXT 主键。source_id 直接保留来源名称，source_ob
 | /objects/{main_id} | 单项加 excel_row、raw、images 数组。图片含独立 image_id、source_url、credit_line、rights_status |
 | /images/{image_id}/{variant} | thumb、preview、original 三档 JPEG，仅本地研究 |
 
+列表和详情同时提供 date_raw、category_raw、technique_raw、location_raw，分别对应原表年代、分类_EN、技法_EN、来源地。字段可为 null，原表占位符原样保留。规范词和年代区间尚未纳入正式接口。
+
 数据库未就绪返回 503，记录或资源不存在为 404，拒绝访问为 403，非法规格为 422。OpenAPI 见 /docs。名称 caption 来自初始案例，原表名称仍可查。无可展示图片时 thumb 为 null，images 为空，不代表藏品没有图片。
 
 images.origin 为 RAR 条目路径或历史 Demo 版本。RAR 4312 条中 pending 4221、ambiguous 91（45 组）、verified 0。官方说明 4321 张，多 9 张，原因未知。独立 Demo 资源 verified 5，仅确认样本身份，非公开许可。object_images 记录证据、复核方与链接，允许多图，未确认时无关联行。后续可记录 unmatched。严禁从普通 ID 直接拼图。原图指样本 JPG 原文件，并非馆方最高分辨率母版。

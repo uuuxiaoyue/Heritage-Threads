@@ -6,6 +6,6 @@ backend/app/main.py 使用只读 SQLite 和 Pydantic 响应。frontend/src/main.
 
 App.vue 管理悬浮导航、RouterView 和 Drawer。三个 Page.vue 暂时挂载可整体替换的 Study.vue，提供 Lookup、Picture、样本选择和页面提示。详情按需加载，切换身份时取消过时请求。图片按尺寸请求并使用私有 HTTP 缓存。暂未实现图集和 LRU。
 
-stores/catalog.ts 用 shallowRef 保存响应并按 main_id 建 Map。URL 是选择来源。比较候选仅预留 compare 数组。选择数据和坐标分离，页面自由叠放 Canvas、SVG 与固定 HTML 控件。visualization/viewport.ts 提供 useCanvas、screen、world，页面控制 CSS 尺寸和相机，按需调用 update。ResizeObserver、窗口事件与帧在卸载时清理。工具尚未用于正式图形。
+stores/catalog.ts 用 shallowRef 保存响应并按 main_id 建 Map。URL 是选择来源。对照候选跨页保留，详情支持双器对照。选择数据和坐标分离，页面自由叠放 Canvas、SVG 与固定 HTML 控件。公共视口、图层、图片队列及使用示例见 [shared-tools](shared-tools.md)。三个专题页面仍可替换临时 Study 组件。
 
 参考 VIKUS Viewer 90ebde14、PixPlot 3afce47b、Vue Flow 8f609f99、Vue ECharts f40b8dd4、Datasette 421d60ec 的身份、资源、视口、生命周期和只读发布思路。未复制这些项目源码。

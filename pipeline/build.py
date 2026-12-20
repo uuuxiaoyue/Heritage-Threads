@@ -117,8 +117,14 @@ def check(path, info):
         require(db.execute("PRAGMA integrity_check").fetchone()==("ok",),"SQLite 损坏")
         require(json.loads(db.execute("SELECT manifest FROM metadata").fetchone()[0])==info,"版本异常")
         rows = db.execute("SELECT main_id,raw FROM objects").fetchall()
-        require(len(rows)==4312 and all(len(json.loads(r))==28 and identifier(json.loads(r)["Main_ID"])==mid for mid,r in rows),"身份异常")
-        require(db.execute("SELECT count(*) FROM images").fetchone()[0]==4312+info["demo_verified"],"图片数量异常")
+        decoded = [(mid,json.loads(raw)) for mid,raw in rows]
+        columns = set().union(*(raw.keys() for _,raw in decoded))
+        require(len(rows)==info["objects"] and len(columns)==info.get("fields", 28)
+                and all(identifier(raw["Main_ID"])==mid for mid,raw in decoded),"身份异常")
+        expected_images = info.get("images_total")
+        if expected_images is None:
+            expected_images = info["archive_jpg"] + info["demo_verified"]
+        require(db.execute("SELECT count(*) FROM images").fetchone()[0]==expected_images,"图片数量异常")
         for key, checksum in db.execute("SELECT image_id,checksum FROM images WHERE match_status='verified'"):
             for kind in ("original","thumb","preview"):
                 file = DATA/"media"/kind/(key+".jpg")
@@ -126,6 +132,13 @@ def check(path, info):
                     img.verify()
                 if kind=="original":
                     require(digest(file)==checksum,"图片校验失败")
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='cleaned_objects'").fetchone():
+            require(db.execute("SELECT count(*) FROM cleaned_objects").fetchone()[0] == len(rows),
+                    "清洗记录数量异常")
+            require(not db.execute("PRAGMA foreign_key_check").fetchall(),"关联记录异常")
+            for (asset,) in db.execute("SELECT asset_id FROM picture_assets"):
+                require(all((DATA/"media/picture-set"/kind/(asset+".jpg")).is_file()
+                            for kind in ("original","thumb","preview")),"图片版本缺失")
     print(encode(info))
 
 

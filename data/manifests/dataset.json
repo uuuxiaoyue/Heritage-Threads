@@ -1,19 +1,22 @@
 {
-  "data_version": "raw-v1-974f4a246f",
-  "schema_version": 1,
-  "importer": "pipeline.build v1",
-  "sha256": {
-    "excel": "62daa1eee623a89d95775eade283318dfe11cf6e551eceac5931efbff39fde80",
-    "rar": "5f4159c0fb624da681e75fec81b9dff2886ac0f89384a281196f34415eaf243e",
-    "samples": "974f4a246f836a046836a32999c5ac838378dc598775e71884d2ef13b7106978"
-  },
-  "sheet": "Sheet1",
+  "data_version": "cleaned-v1",
+  "schema_version": 2,
+  "importer": "pipeline.build v2",
   "objects": 4312,
-  "fields": 28,
-  "sources": 8,
-  "archive_jpg": 4312,
-  "archive_verified": 0,
-  "archive_ambiguous": 91,
-  "archive_pending": 4221,
-  "demo_verified": 5
+  "museums": [
+    "the V&A",
+    "京都国立博物馆",
+    "北京故宫博物院（故宫专题）",
+    "卢浮宫博物馆",
+    "台北故宫博物馆",
+    "大都会艺术博物馆",
+    "正仓院",
+    "澳大利亚国家博物馆"
+  ],
+  "museum_count": 8,
+  "images_total": 4317,
+  "images_pending": 4221,
+  "images_ambiguous": 91,
+  "images_verified": 5,
+  "thumbs_generated": 4312
 }

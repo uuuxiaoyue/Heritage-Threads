@@ -305,6 +305,7 @@ app.mount("/assets",StaticFiles(directory=DIST/"assets",check_dir=False),name="a
 @app.get("/curated/exchange",include_in_schema=False)
 @app.get("/workbench/overview",include_in_schema=False)
 @app.get("/workbench/explore",include_in_schema=False)
+@app.get("/workbench/exchange",include_in_schema=False)
 @app.get("/curated/explore",include_in_schema=False)
 @app.get("/research/explore",include_in_schema=False)
 def page():

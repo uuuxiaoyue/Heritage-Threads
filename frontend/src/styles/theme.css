@@ -1,10 +1,10 @@
 :root {
-  --color-bg: #0d141b;
-  --color-surface: #192730;
-  --color-border: #ffffff29;
-  --color-text: #f7f2e6;
-  --color-text-secondary: #acb7bf;
-  --color-accent: #e6bd82;
+  --color-bg: #181c1b;
+  --color-surface: #252b29;
+  --color-border: #3b4540;
+  --color-text: #e7e2d6;
+  --color-text-secondary: #a2aaa1;
+  --color-accent: #c4ae83;
   --data-1: #b97e68;
   --data-2: #8eadaa;
   --data-3: #c4ae83;
@@ -15,7 +15,8 @@
   --serif: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
   --gap: clamp(16px, 2vw, 32px);
   font:
-    16px/1.6 "Microsoft YaHei",
+    15px/1.65 "Segoe UI",
+    "Microsoft YaHei",
     sans-serif;
   font-variant-numeric: tabular-nums;
   color-scheme: dark;

@@ -172,3 +172,11 @@ header { height: 66px; }
   #routes button span { width: 34px; height: 34px; }
   body { padding-left: 62px; }
 }
+#routes { display: none !important; }
+body {
+  padding-left: 4%;
+  background: #181c1b;
+  color: #e7e2d6;
+  font: 15px/1.65 "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+b, h1, h2 { font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif; }

@@ -275,26 +275,6 @@ def image(image_id: str, variant: Literal["thumb","preview","original"]):
         return FileResponse(path, headers={"Cache-Control":"private, max-age=3600"})
 
 
-@app.get("/legacy/{name:path}", include_in_schema=False)
-def exhibition_asset(name: str):
-    """Serve the retained exhibition assets for local course use."""
-    allowed = {"index.html", "bridge.js", "data-source.js", "overview.js", "atlas.js", "lab.js",
-               "navigation.js", "overview.css", "atlas.css", "navigation.css",
-               "data.json", "objects.json"}
-    if name in allowed - {"data.json", "objects.json"}:
-        path = ROOT / "frontend/exhibition" / name
-    elif name in {"data.json", "objects.json"}:
-        path = DATA / "exhibition" / name
-    else:
-        base = (DATA / "exhibition/images").resolve()
-        path = (base / name).resolve()
-        if path.suffix.lower() != ".jpg" or path.parent not in (base, base / "objects"):
-            raise HTTPException(404, "展厅资源不存在")
-    if not path.is_file():
-        raise HTTPException(404, "展厅资源不存在")
-    return FileResponse(path)
-
-
 app.mount("/assets",StaticFiles(directory=DIST/"assets",check_dir=False),name="assets") if (DIST/"assets").is_dir() else None
 
 

@@ -14,7 +14,7 @@ export interface Item {
   thumb: string | null;
 }
 export interface Detail extends Item {
-  excel_row: number;
+  excel_row: number | null;
   raw: Record<string, string | number | null>;
   images: {
     image_id: string;

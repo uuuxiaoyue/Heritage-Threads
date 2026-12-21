@@ -57,7 +57,7 @@ class Picture(BaseModel):
 
 
 class Detail(Summary):
-    excel_row: int
+    excel_row: int | None
     raw: dict[str, str | int | float | None]
     images: list[Picture]
 
@@ -107,6 +107,21 @@ def health(response: Response) -> Health:
 
 
 def summaries(db, mid=None):
+    columns = {r["name"] for r in db.execute("PRAGMA table_info(objects)")}
+    if "museum" in columns and "source_id" not in columns:
+        sql = """SELECT o.main_id, o.museum AS source_id, o.source_object_id,
+            o.museum_ref, o.name, json_extract(o.raw,'$."材质_EN"') AS material_raw,
+            o.date_raw, json_extract(o.raw,'$."分类_EN"') AS category_raw,
+            json_extract(o.raw,'$."技法_EN"') AS technique_raw,
+            json_extract(o.raw,'$.来源地') AS location_raw, a.image_id, a.caption
+            FROM objects o LEFT JOIN (
+              SELECT main_id,image_id,caption,row_number() OVER(PARTITION BY main_id ORDER BY image_id) AS n
+              FROM object_images JOIN images USING(image_id)
+              WHERE match_status='verified' AND rights_status='local_study'
+            ) a ON a.main_id=o.main_id AND a.n=1"""
+        rows = db.execute(sql + (" WHERE o.main_id=?" if mid else " ORDER BY CAST(o.main_id AS INTEGER),o.main_id"),
+                          (mid,) if mid else ())
+        return [Summary(**dict(r), thumb=f"{API}/images/{r['image_id']}/thumb" if r["image_id"] else None) for r in rows]
     sql = """SELECT o.main_id,source_id,source_object_id,museum_ref,name,material_raw,
                     json_extract(o.raw,'$.年代') AS date_raw,
                     json_extract(o.raw,'$.分类_EN') AS category_raw,
@@ -133,7 +148,9 @@ def objects() -> Catalog:
 @app.get(API+"/objects/{main_id}")
 def detail(main_id: str) -> Detail:
     with database() as db:
-        row = db.execute("SELECT raw,excel_row FROM objects WHERE main_id=?",(main_id,)).fetchone()
+        columns = {r["name"] for r in db.execute("PRAGMA table_info(objects)")}
+        row_column = "excel_row" if "excel_row" in columns else "NULL AS excel_row"
+        row = db.execute(f"SELECT raw,{row_column} FROM objects WHERE main_id=?",(main_id,)).fetchone()
         if not row:
             raise HTTPException(404,"未找到该器物")
         images = db.execute("""SELECT image_id,credit_line,rights_status,source_url
@@ -273,6 +290,26 @@ def image(image_id: str, variant: Literal["thumb","preview","original"]):
         if not path:
             raise HTTPException(404,"图片文件未就绪")
         return FileResponse(path, headers={"Cache-Control":"private, max-age=3600"})
+
+
+@app.get("/legacy/{name:path}", include_in_schema=False)
+def exhibition_asset(name: str):
+    """Serve the retained exhibition assets for local course use."""
+    allowed = {"index.html", "bridge.js", "data-source.js", "overview.js", "atlas.js", "lab.js",
+               "navigation.js", "overview.css", "atlas.css", "navigation.css",
+               "data.json", "objects.json"}
+    if name in allowed - {"data.json", "objects.json"}:
+        path = ROOT / "frontend/exhibition" / name
+    elif name in {"data.json", "objects.json"}:
+        path = DATA / "exhibition" / name
+    else:
+        base = (DATA / "exhibition/images").resolve()
+        path = (base / name).resolve()
+        if path.suffix.lower() != ".jpg" or path.parent not in (base, base / "objects"):
+            raise HTTPException(404, "展厅资源不存在")
+    if not path.is_file():
+        raise HTTPException(404, "展厅资源不存在")
+    return FileResponse(path)
 
 
 app.mount("/assets",StaticFiles(directory=DIST/"assets",check_dir=False),name="assets") if (DIST/"assets").is_dir() else None

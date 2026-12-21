@@ -185,3 +185,19 @@
 .study .local {
   margin-left: auto;
 }
+.study :where(button, input) {
+  font: inherit;
+  border: none;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+.study :where(button, a) { cursor: pointer; }
+.study :where(button:disabled) { cursor: default; opacity: .65; }
+.study :where(button:hover, a:hover) { color: var(--color-accent); }
+.study :where(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+.study footer button > .resource-image {
+  width: clamp(46px, 5vw, 78px);
+  height: clamp(46px, 5vw, 78px);
+}
+.study footer .resource-image img { width: 100%; height: 100%; }

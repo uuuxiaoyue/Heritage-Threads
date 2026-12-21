@@ -55,7 +55,7 @@ export const useCatalog = defineStore("catalog", () => {
     }
   }
   function select(main_id: string) {
-    return router.push({ query: { object: main_id } });
+    return router.push({ query: { ...route.query, object: main_id } });
   }
   watch(
     [id, retry, data],

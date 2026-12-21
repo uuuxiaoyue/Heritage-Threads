@@ -31,3 +31,9 @@ data/research/demo/
 *.xls
 *.db
 *.tmp
+
+/frontend/.vite/
+/data/cleaned/
+/data/sample/*
+!/data/sample/data.json
+/pipeline/_debug_db.py

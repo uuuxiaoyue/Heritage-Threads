@@ -821,7 +821,7 @@ function arrange() {
       note(
         Math.min(W - 30, px(yr)),
         0,
-        yr < 0 ? "前" + -yr : yr === 0 ? "公元初" : yr,
+        yr <= 0 ? "前" + (1 - yr) : yr,
         "division",
       );
     ids.filter(i => items[i].lo != null && items[i].hi != null).forEach((i) => {
@@ -1172,7 +1172,7 @@ function river(w, h) {
       yr = i * 200 - 3600;
     ctx.fillRect(x, 38, 0.4, h - 87);
     ctx.fillText(
-      yr < 0 ? "前" + -yr : yr,
+      yr <= 0 ? "前" + (1 - yr) : yr,
       x < 30 ? 30 : Math.min(x, w - 22),
       h - 26,
     );
@@ -1212,7 +1212,7 @@ function river(w, h) {
       });
     }
   });
-  let year = (v) => (v < 0 ? "前" + -v : v === 0 ? "公元初" : v);
+  let year = (v) => (v <= 0 ? "前" + (1 - v) : v);
   probe = (px, py) => {
     let i = Math.round((px - left) / dx);
     if (i < 0 || i > 28) return;

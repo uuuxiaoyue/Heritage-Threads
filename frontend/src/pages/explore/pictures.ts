@@ -7,6 +7,7 @@ export interface TilePicture {
   state: PictureState;
   url?: string;
   preview?: string;
+  original?: string;
   ratio?: number;
 }
 
@@ -70,7 +71,7 @@ export function pictureLibrary(signal: AbortSignal) {
     for (const path of new Set([thumb, preview, originalFor(preview)])) {
       if (!path) continue;
       try {
-        return { state, ...(await load(path)), preview: preview ?? undefined };
+        return { state, ...(await load(path)), preview: preview ?? undefined, original: originalFor(preview) };
       } catch {
         signal.throwIfAborted();
       }

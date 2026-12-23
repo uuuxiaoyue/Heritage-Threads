@@ -74,6 +74,7 @@ def database():
     try:
         with closing(sqlite3.connect(DB.as_uri()+"?mode=ro", uri=True)) as db:
             db.row_factory = sqlite3.Row
+            db.execute("PRAGMA temp_store=MEMORY")
             yield db
     except sqlite3.Error as exc:
         raise HTTPException(503,"数据库未就绪，请检查数据包") from exc

@@ -18,5 +18,6 @@
   "images_pending": 4221,
   "images_ambiguous": 91,
   "images_verified": 5,
-  "thumbs_generated": 4312
+  "thumbs_generated": 4312,
+  "date_scheme": "astronomical"
 }

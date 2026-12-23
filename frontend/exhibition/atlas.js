@@ -233,7 +233,7 @@ function arrange() {
       note(
         Math.min(W - 30, px(yr)),
         0,
-        yr < 0 ? "前" + -yr : yr === 0 ? "公元初" : yr,
+        yr <= 0 ? "前" + (1 - yr) : yr,
         "division",
       );
     ids.filter(i => items[i].lo != null && items[i].hi != null).forEach((i) => {

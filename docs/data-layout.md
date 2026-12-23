@@ -2,11 +2,12 @@
 
 ## 文件位置
 
-- frontend/src/ 存放 Vue 3、TypeScript 页面和公共组件。frontend/exhibition/ 保留旧展厅 HTML、CSS 和 JavaScript，供 Vue 展厅容器加载。
+- frontend/src/ 存放 Vue 3、TypeScript 页面和公共组件。frontend/exhibition/ 保留旧展厅绘制源码，供 `restore-exhibition.mjs` 生成当前控制器；不是当前页面入口。
 - docs/ 存放架构、数据契约、协作及研究说明。
 - data/cleaned/records.json 是完整清洗候选数组，records.jsonl 便于逐行处理。词项映射审查表记录未映射词。原始字段另存 source.jsonl，本地保留。
+- 清洗记录中的 `起始年`、`终止年` 采用天文纪年（公元前 1 年 = 0）；`source.jsonl` 和 SQLite `objects.raw` 保留原始历史纪年与年代原文，`data/manifests/dataset.json` 的 `date_scheme` 标明当前口径。
 - data/sample/data.json 与 records.json 均为完整清洗记录，保留多标签、证据、年代原文和未映射词。legacy-index.json 是旧版紧凑索引。
-- data/exhibition/ 存放旧展厅使用的索引和本地展图。旧索引与清洗候选的口径不同。
+- data/exhibition/ 存放旧版展厅索引和本地展图；当前新版展厅不读取该目录，运行包已移除。需要复现旧版展厅时使用旧备份。
 - data/media/picture-set/ 存放按内容哈希命名的 original、preview、thumb 图片。
 - data/processed/heritage.sqlite 保存器物原文、清洗候选、图片文件、内容资产及候选关联。图片二进制留在文件系统。
 

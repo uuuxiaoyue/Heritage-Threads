@@ -205,7 +205,12 @@ def date_range(r):
     raw = r.get('J','')
     era = r.get('I','').strip()
     a,b = r.get('AA',''),r.get('AB','')
-    # Historical signed years: -1 = 1 BCE, 1 = 1 CE, no year zero.
+    # Internally parse historical signed years (-1 = 1 BCE, no year zero),
+    # then convert at every return to astronomical years (1 BCE = 0).
+    def astronomical(value):
+        return value + 1 if value is not None and value < 0 else value
+    def astronomical_pair(x, y):
+        return astronomical(x), astronomical(y)
     era_token = r'(?:B\.?C\.?E?\.?|A\.?D\.?|C\.?E\.?)'
     explicit = re.fullmatch(r'\s*(\d{1,4})\s*('+era_token+r')?\s*[-–—]\s*(\d{1,4})\s*('+era_token+r')\s*(?:\([^()]*\))?\s*',raw,re.I)
     if explicit:
@@ -213,8 +218,26 @@ def date_range(r):
         def signed(n,e):
             return -int(n) if e and e.upper().replace('.','').startswith('BC') else int(n)
         x,y=signed(n1,e1 or e2),signed(n2,e2)
-        if x and y and x <= y:
-            return x,y,'原文纪年区间'
+        if x and y:
+            if x <= y:
+                return (*astronomical_pair(x,y),'原文纪年区间')
+            # 596/648: both endpoints are BC but written in reverse order.
+            if e1 and e2 and all(e.upper().replace('.','').startswith('BC') for e in (e1,e2)):
+                return (*astronomical_pair(y,x),'原文纪年区间')
+    century_range = re.fullmatch(
+        r'\s*(\d{1,2})(?:st|nd|rd|th)\s+century\s*('+era_token+r')\s*(?:\s+to\s+|[-–—])\s*'
+        r'(\d{1,2})(?:st|nd|rd|th)\s+century\s*('+era_token+r')\s*(?:\([^()]*\))?\s*',raw,re.I)
+    if century_range:
+        n1,e1,n2,e2=century_range.groups()
+        if all(1 <= int(n) <= 21 for n in (n1,n2)):
+            def century_bounds(n,e):
+                low,high=100*(int(n)-1)+1,100*int(n)
+                if e.upper().replace('.','').startswith('BC'):
+                    low,high=-high,-low
+                return low,high
+            bounds=[century_bounds(n1,e1),century_bounds(n2,e2)]
+            x,y=min(b[0] for b in bounds),max(b[1] for b in bounds)
+            return (*astronomical_pair(x,y), '原文世纪区间')
     century = re.fullmatch(r'\s*(\d{1,2})(?:st|nd|rd|th)\s+century\s*('+era_token+r')\s*(?:\([^()]*\))?\s*',raw,re.I)
     if century:
         n=int(century[1])
@@ -222,26 +245,26 @@ def date_range(r):
             x,y=(100*(n-1)+1,100*n)
             if century[2].upper().replace('.','').startswith('BC'):
                 x,y=-y,-x
-            return x,y,'原文世纪区间'
+            return (*astronomical_pair(x,y),'原文世纪区间')
     # Explicit unsigned ranges in the original text override erroneous negative
     # spreadsheet endpoints only when both endpoints are unambiguous.
     plain = re.fullmatch(r'\s*(\d{1,4})\s*[-–—]\s*(\d{1,4})\s*(?:\((?:made|created|manufactured)\))?\s*',raw,re.I)
     if plain:
         x,y=map(int,plain.groups())
         if 0 < x <= y <= 2100:
-            return x,y,'原文明确区间' if (str(x),str(y)) != (a,b) else '原表起止年'
+            return (*astronomical_pair(x,y),'原文明确区间' if (str(x),str(y)) != (a,b) else '原表起止年')
     try:
         x,y = int(a),int(b)
         if x > y:
             return None,None,'区间倒置待核'
         if (re.search(r'(?<![a-z])b\.?c\.?e?(?![a-z])',raw,re.I) and x >= 0) or x == 0 or y == 0:
             return None,None,'纪年待核'
-        return x,y,'原表起止年'
+        return (*astronomical_pair(x,y),'原表起止年')
     except ValueError:
         pass
     for name,(x,y) in sorted(DYNASTIES.items(),key=lambda item:-len(item[0])):
         if era.lower() == name or era.lower().startswith(name+' ('):
-            return x,y,'朝代近似区间'
+            return (*astronomical_pair(x,y),'朝代近似区间')
     return None,None,'未知'
 
 def locations(raw):
@@ -306,6 +329,7 @@ def main():
         writer.writerow(['字段','原词','中文规范词','出现次数','状态'])
         for (field,term,zh),count in sorted(audit.items(),key=lambda x:(x[0][0],-x[1])):
             writer.writerow([field,term,zh,count,'词表匹配' if zh else '未映射'])
+    stats['date_scheme']='astronomical'
     (out/'统计.json').write_text(json.dumps(stats,ensure_ascii=False,indent=2),encoding='utf8')
     with (out/'records.csv').open('w',encoding='utf-8-sig',newline='') as f:
         reader=(json.loads(line) for line in (out/'records.jsonl').open(encoding='utf8'))

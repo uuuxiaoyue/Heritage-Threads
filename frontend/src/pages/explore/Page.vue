@@ -16,6 +16,13 @@ import {
 } from "./research";
 import MosaicTile from "./MosaicTile.vue";
 import ObserveDialog from "./ObserveDialog.vue";
+import DateRange from "./DateRange.vue";
+import TimeAxis from "./TimeAxis.vue";
+import {
+  attributeCounts, attributes, available, dateKind, dateLabels, emptyAttributes, formatYears,
+  intersects, matchesAttributes, views, years, type AttributeCriteria, type AttributeDimension, type Dimension, type Years,
+} from "./dimensions";
+import { categoryScene, materialScene, missingScene, timelineDomain, timeScene, type DimensionScene } from "./view-layouts";
 
 const catalog = useCatalog();
 const layers = ref<InstanceType<typeof VisualLayers> | null>(null);
@@ -23,28 +30,77 @@ const records = shallowRef<Artifact[]>([]);
 const photos = shallowRef(new Map<string, TilePicture>());
 const status = ref("正在读取馆藏样本…");
 const failed = ref(false);
-const scope = ref<"matched" | "unmatched">("matched");
+const dimension = ref<Dimension>("motif");
+const scopes = ref<Record<Dimension, "matched" | "unmatched">>({ motif: "matched", material: "matched", time: "matched", category: "matched" });
+const scope = computed({ get: () => scopes.value[dimension.value], set: value => { scopes.value[dimension.value] = value; } });
+const viewName = computed(() => views.find(v => v.key === dimension.value)!);
 const selected = shallowRef<Artifact>();
 const detailOpen = ref(false), observing = ref(false), previewFailed = ref(false);
 const inspectedFamily = ref("");
 const draft = shallowRef<Criteria>(emptyCriteria());
 const applied = shallowRef<Criteria | null>(null);
-const highlighted = computed(() => hasConditions(draft.value));
-const matched = computed(() => records.value.filter(r => r.terms.length));
-const unmatched = computed(() => records.value.filter(r => !r.terms.length));
+const attributeDimensions = ["material", "category"] as const;
+const attributeNames = { material: "材质", category: "分类" };
+const attrDrafts = ref<Record<AttributeDimension, AttributeCriteria>>({ material: emptyAttributes(), category: emptyAttributes() });
+const attrApplied = ref<Partial<Record<AttributeDimension, AttributeCriteria>>>({});
+const dateRange = shallowRef<Years | null>(null);
+const timeDomain = computed(() => timelineDomain(records.value));
+const attrView = computed(() => dimension.value === "material" || dimension.value === "category" ? dimension.value : undefined);
+const activeAttrDraft = computed(() => attrView.value ? attrDrafts.value[attrView.value] : undefined);
+const motifHighlighted = computed(() => hasConditions(draft.value));
+const highlighted = computed(() => motifHighlighted.value || attributeDimensions.some(d => attrDrafts.value[d].terms.length));
+const filtersActive = computed(() => !!applied.value || !!dateRange.value || attributeDimensions.some(d => !!attrApplied.value[d]));
+const matched = computed(() => records.value.filter(r => available(r, dimension.value)));
+const unmatched = computed(() => records.value.filter(r => !available(r, dimension.value)));
 const base = computed(() => scope.value === "matched" ? matched.value : unmatched.value);
-const visible = computed(() => applied.value ? base.value.filter(r => matches(r, applied.value!)) : base.value);
+function passes(r: Artifact, pending = false) {
+  const motif = pending ? draft.value : applied.value;
+  const sets = pending ? attrDrafts.value : attrApplied.value;
+  return (!motif || matches(r, motif)) && attributeDimensions.every(d => !sets[d] || matchesAttributes(r, d, sets[d]!))
+    && (pending || intersects(years(r), dateRange.value));
+}
+const visible = computed(() => filtersActive.value ? base.value.filter(r => passes(r)) : base.value);
 const visibleIds = computed(() => new Set(visible.value.map(r => r.id)));
 const visibleKey = computed(() => visible.value.map(r => r.id).join(","));
-const emphasis = computed(() => new Set(highlighted.value ? visible.value.filter(r => matches(r, draft.value)).map(r => r.id) : []));
+const emphasis = computed(() => new Set(highlighted.value ? visible.value.filter(r => passes(r, true)).map(r => r.id) : []));
 const counts = computed(() => indexCounts(visible.value, draft.value.evidence));
 const combinations = computed(() => summarize(visible.value).combinations.size);
 const ratios = computed(() => new Map([...photos.value].map(([id, pic]) => [id, pic.ratio ?? 1])));
-const scene = computed(() => layoutMosaic(visible.value, ratios.value));
-const regions = computed(() => scope.value === "matched" ? annotateRegions(scene.value.tiles) : []);
+const scene = computed<DimensionScene>(() => {
+  if (dimension.value === "motif") return layoutMosaic(visible.value, ratios.value);
+  if (scope.value === "unmatched") return missingScene(visible.value);
+  if (dimension.value === "material") return materialScene(visible.value, ratios.value);
+  if (dimension.value === "category") return categoryScene(visible.value);
+  return timeScene(visible.value, timeDomain.value);
+});
+const regions = computed(() => dimension.value === "motif" && scope.value === "matched" ? annotateRegions(scene.value.tiles) : []);
 const regionBounds = computed(() => annotationBounds(scene.value.bounds, regions.value));
 const currentPicture = computed(() => selected.value && photos.value.get(selected.value.id));
 const selectedTile = computed(() => scene.value.tiles.find(t => t.artifact.id === selected.value?.id));
+const selectedYears = computed(() => selectedTile.value ? years(selectedTile.value.artifact) : null);
+const attrVocabulary = computed(() => attrView.value ? [...attributeCounts(records.value, attrView.value).keys()].sort((a,b) => a.localeCompare(b, "zh")) : []);
+const currentAttrCounts = computed(() => attrView.value ? attributeCounts(visible.value, attrView.value) : new Map<string, number>());
+const attrPalette = ["#a9c3aa","#d3a28a","#aec1d4","#d5bd85","#c6a7c6","#84b5b9","#bd9fa1","#a9ad82","#ccb9a0","#a9a4d0"];
+const paletteByView = computed(() => Object.fromEntries(attributeDimensions.map(d => [d, new Map(
+  [...attributeCounts(records.value,d).keys()].sort((a,b) => a.localeCompare(b, "zh"))
+    .map((term,i) => [term, i < attrPalette.length ? attrPalette[i] : `color-mix(in srgb, ${attrPalette[i % attrPalette.length]}, #506a63 29%)`]),
+)])) as Record<AttributeDimension, Map<string,string>>);
+function swatches(item: Artifact) {
+  const d = attrView.value;
+  if (d) return attributes(item,d).map(label => ({ label, color: paletteByView.value[d].get(label) ?? "#929a92" }));
+  if (dimension.value === "time") {
+    const marker = dateLabels[dateKind(item)];
+    return [{ label: marker.name, color: marker.color }];
+  }
+}
+const dateCounts = computed(() => {
+  const mapped = { interval: 0, approximate: 0, review: 0, unknown: 0 };
+  for (const r of visible.value) mapped[dateKind(r)]++;
+  return mapped;
+});
+function attrText(c: AttributeCriteria) { return c.terms.join(c.mode === "all" ? " ∩ " : " ∪ "); }
+const pendingText = computed(() => [criteriaText(draft.value), ...attributeDimensions.filter(d => attrDrafts.value[d].terms.length)
+  .map(d => attributeNames[d] + " " + attrText(attrDrafts.value[d]))].filter(Boolean).join("；"));
 const scaleOptions = { minZoom: 0.12, maxZoom: 3.8 };
 const scale = computed(() => layers.value?.camera.k ?? 1);
 const home = shallowRef({ x: 0, y: 0, k: 1 });
@@ -69,7 +125,7 @@ const query = ref("");
 const searchOpen = ref(false);
 const blocked = shallowRef<Artifact>();
 const results = computed(() => findArtifacts(records.value, query.value));
-const exclude = (item: Artifact) => !!applied.value && !matches(item, applied.value);
+const exclude = (item: Artifact) => !passes(item);
 const compareReady = computed(() => catalog.compare.length === 2 && catalog.compare.every(id => catalog.index.get(id)?.image_id));
 
 function chosen(p: Predicate) {
@@ -85,7 +141,19 @@ function evidence(key: Evidence) {
   draft.value = { ...draft.value, evidence: selected.includes(key) ? selected.filter(s => s !== key) : [...selected, key] };
 }
 function apply() {
-  if (highlighted.value) applied.value = draft.value;
+  if (motifHighlighted.value) applied.value = draft.value;
+}
+function toggleAttr(d: AttributeDimension, term: string) {
+  const previous = attrDrafts.value[d], list = previous.terms;
+  attrDrafts.value[d] = { ...previous, terms: list.includes(term) ? list.filter(t => t !== term) : [...list, term] };
+}
+function setAttrMode(d: AttributeDimension, mode: string) {
+  attrDrafts.value[d] = { ...attrDrafts.value[d], mode: mode === "all" ? "all" : "any" };
+}
+function restoreFilters() {
+  applied.value = null;
+  attrApplied.value = {};
+  dateRange.value = null;
 }
 
 let request: AbortController | undefined;
@@ -116,6 +184,9 @@ function fit() {
   if (!view || !view.size.width) return;
   const compact = view.size.width < 500;
   view.fit(compact ? scene.value.bounds : regionBounds.value, compact ? 12 : 14);
+  if (dimension.value !== "motif" && view.camera.k > 2.1) {
+    view.setCamera(zoomAt(view.camera, 2.1 / view.camera.k, view.size.width / 2, view.size.height / 2, view.size, scaleOptions));
+  }
   home.value = { ...view.camera };
 }
 function inView(tile: Tile, padding = 35) {
@@ -148,10 +219,10 @@ async function locate(item: Artifact, restore = false) {
     blocked.value = item;
     return;
   }
-  if (restore) applied.value = null;
+  if (restore) restoreFilters();
   blocked.value = undefined;
   searchOpen.value = false;
-  scope.value = item.terms.length ? "matched" : "unmatched";
+  scope.value = available(item, dimension.value) ? "matched" : "unmatched";
   select(item);
   await nextTick();
   const tile = selectedTile.value;
@@ -222,19 +293,54 @@ function guardClick(e: MouseEvent) {
   if (swallowClick && e.detail > 0) { e.preventDefault(); e.stopPropagation(); }
 }
 
-watch(visibleKey, fit, { flush: "post" });
+const animating = new Map<Element, Animation>();
+let switchId = 0;
+function cancelReorder() {
+  for (const animation of animating.values()) animation.cancel();
+  animating.clear();
+}
+async function switchDimension(next: Dimension) {
+  if (next === dimension.value) return;
+  const id = ++switchId;
+  const first = new Map([...layers.value?.host?.querySelectorAll<HTMLElement>(".artifact-tile") ?? []]
+    .map(node => [node.dataset.mainId, node.getBoundingClientRect()]));
+  cancelReorder();
+  dimension.value = next;
+  if (selected.value && passes(selected.value)) scope.value = available(selected.value, next) ? "matched" : "unmatched";
+  await nextTick();
+  if (id !== switchId) return;
+  fit();
+  await nextTick();
+  if (id !== switchId || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const k = scale.value;
+  for (const node of layers.value?.host?.querySelectorAll<HTMLElement>(".artifact-tile") ?? []) {
+    const start = first.get(node.dataset.mainId), end = node.getBoundingClientRect();
+    if (!start || !end.width || !end.height) continue;
+    const { left, top, width, height } = start;
+    const move = `translate(${(left - end.left) / k}px,${(top - end.top) / k}px) scale(${width / end.width},${height / end.height})`;
+    const animation = node.animate([{ transform: move, transformOrigin: "0 0" }, { transform: "none", transformOrigin: "0 0" }],
+      { duration: 420, easing: "cubic-bezier(.24,.7,.28,1)" });
+    animating.set(node, animation);
+    void animation.finished.then(() => { if (animating.get(node) === animation) animating.delete(node); }, () => {});
+  }
+}
+watch(visibleKey, () => { cancelReorder(); fit(); }, { flush: "post" });
 const size = computed(() => layers.value?.size);
 watch(size, (now, old) => {
   if (now?.width && (!old?.width || now.width !== old.width && !zoomed.value)) fit();
 });
 onMounted(load);
-onUnmounted(() => { request?.abort(); clearTimeout(clickTimer); });
+onUnmounted(() => { switchId++; cancelReorder(); request?.abort(); clearTimeout(clickTimer); });
 </script>
 
 <template>
-  <main class="explore-view" @keydown.esc="escape">
+  <main class="explore-view" :data-dimension="dimension" @keydown.esc="escape">
     <header class="explore-head">
-      <div class="explore-title"><h1>文明嵌合</h1><span class="view-mode">观纹</span></div>
+      <div class="explore-title"><h1>文明嵌合</h1></div>
+      <div class="dimension-switch" role="group" aria-label="观察维度">
+        <button v-for="view in views" :key="view.key" type="button" :aria-pressed="dimension === view.key"
+          @click="switchDimension(view.key)">{{ view.name }}</button>
+      </div>
       <div class="scope-meta"><span>开发样本 <b v-if="records.length">{{ records.length }} 件</b></span><span>cleaned-v1</span></div>
       <form class="sample-search" role="search" @submit.prevent="submitSearch"
         @focusout="e => { if (!(e.currentTarget as HTMLElement | null)?.contains(e.relatedTarget as Node | null)) searchOpen = false; }">
@@ -253,7 +359,7 @@ onUnmounted(() => { request?.abort(); clearTimeout(clickTimer); });
           <ul v-if="results.length">
             <li v-for="item in results" :key="item.id"><button type="button" @click="locate(item)">
               <span>{{ objectName(item) }}</span>
-              <small>{{ item.id }} · {{ exclude(item) ? "已被筛除" : item.terms.length ? item.row.博物馆 : "纹样未命中" }}</small>
+              <small>{{ item.id }} · {{ exclude(item) ? "已被筛除" : available(item, dimension) ? item.row.博物馆 : viewName.missing }}</small>
             </button></li>
           </ul>
         </section>
@@ -261,8 +367,12 @@ onUnmounted(() => { request?.abort(); clearTimeout(clickTimer); });
     </header>
 
     <div class="gallery">
-      <aside class="motif-index" aria-label="纹样索引">
-        <div class="index-heading"><h2>纹样索引</h2><span>当前集合 · 按器物去重</span></div>
+      <aside class="motif-index" :aria-label="dimension === 'motif' ? '纹样索引' : dimension === 'time' ? '年代索引' : attributeNames[attrView!] + '索引'">
+        <div class="index-heading">
+          <h2>{{ dimension === 'motif' ? '纹样索引' : dimension === 'time' ? '年代索引' : attributeNames[attrView!] + '索引' }}</h2>
+          <span>当前集合 · 按器物去重</span>
+        </div>
+        <template v-if="dimension === 'motif'">
         <div class="index-groups">
           <div v-for="family in families" :key="family.key" class="index-group" :style="{ '--family': family.color }">
             <div class="family-row">
@@ -298,13 +408,45 @@ onUnmounted(() => { request?.abort(); clearTimeout(clickTimer); });
           </fieldset>
           <p v-if="draft.evidence.length" class="evidence-caption">词项计数按所选证据更新</p>
           <div class="research-actions">
-            <button type="button" :disabled="!highlighted" title="用待选条件替换已应用筛选" @click="apply">应用筛选</button>
-            <button type="button" :disabled="!highlighted" @click="draft = emptyCriteria()">清除待选</button>
+            <button type="button" :disabled="!motifHighlighted" title="用待选条件替换已应用筛选" @click="apply">应用筛选</button>
+            <button type="button" :disabled="!motifHighlighted" @click="draft = emptyCriteria()">清除待选</button>
           </div>
         </div>
+        </template>
+        <template v-else-if="attrView && activeAttrDraft">
+          <p class="dimension-hint">{{ attrView === "material" ? "按完整材质组合分块，邻近块优先共享材质。"
+            : "使用规范分类词及实际组合。单类与复合是展示分组，正式父子层级待确认。" }}</p>
+          <ul class="attribute-list">
+            <li v-for="term in attrVocabulary" :key="term">
+              <button type="button" :aria-pressed="activeAttrDraft.terms.includes(term)" @click="toggleAttr(attrView, term)">
+                <i aria-hidden="true" :style="{ background: paletteByView[attrView].get(term) }"></i>
+                <span>{{ term }}</span><small>{{ currentAttrCounts.get(term) ?? 0 }}</small>
+              </button>
+            </li>
+          </ul>
+          <div class="research-controls">
+            <label for="attribute-mode">多选方式</label>
+            <select id="attribute-mode" :value="activeAttrDraft.mode" @change="setAttrMode(attrView, ($event.target as HTMLSelectElement).value)">
+              <option value="any">包含任一（并集）</option><option value="all">同时包含（交集）</option>
+            </select>
+            <div class="research-actions">
+              <button type="button" :disabled="!activeAttrDraft.terms.length" @click="attrApplied[attrView] = activeAttrDraft">应用筛选</button>
+              <button type="button" :disabled="!activeAttrDraft.terms.length" @click="attrDrafts[attrView] = emptyAttributes()">清除待选</button>
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <p class="dimension-hint">按起止年中点落入 250 年等宽时间箱，每器计一次。同箱内位置用于排版。选中可看原始区间与依据。</p>
+          <ul class="attribute-list date-key">
+            <li v-for="(marker, key) in dateLabels" :key="key">
+              <i aria-hidden="true" :style="{ background: marker.color }"></i><span>{{ marker.name }}</span><small>{{ dateCounts[key] }}</small>
+            </li>
+          </ul>
+        </template>
         <div class="index-legend">
           <div class="sample-strip" aria-hidden="true"><i></i><i></i><i></i></div>
-          <p>每段对应一个纹样词，颜色表示家族。</p>
+          <p>{{ dimension === "motif" ? "每段对应一个纹样词，颜色表示家族。"
+            : dimension === "time" ? "边缘色标表示年代状态。金线显示所选器物的起止区间。" : "每段对应一个规范词，复合器物保留全部标签。" }}</p>
           <ul class="picture-key" aria-label="图像状态图例">
             <li><i class="candidate-mark" aria-hidden="true"></i>候选图待核验</li>
             <li><i class="state-mark ambiguous" aria-hidden="true"></i>歧义候选</li>
@@ -318,40 +460,60 @@ onUnmounted(() => { request?.abort(); clearTimeout(clickTimer); });
           <div class="stage-head">
             <div class="scope-switch" role="group" aria-label="研究集合">
               <button type="button" :disabled="!records.length" :aria-pressed="scope === 'matched'" @click="scope = 'matched'">
-                纹样候选 <b>{{ matched.length }}</b>
+                {{ viewName.known }} <b>{{ matched.length }}</b>
               </button>
               <button type="button" :disabled="!records.length" :aria-pressed="scope === 'unmatched'" @click="scope = 'unmatched'">
-                未命中 <b>{{ unmatched.length }}</b>
+                {{ viewName.missing }} <b>{{ unmatched.length }}</b>
               </button>
             </div>
             <span v-if="records.length" class="stage-caption" role="status">
-              当前 {{ visible.length }} 件<span v-if="scope === 'matched'"> · {{ combinations }} 种组合</span>
+              当前 {{ visible.length }} 件<span v-if="scope === 'matched' && dimension === 'motif'"> · {{ combinations }} 种纹样组合</span>
+              <span v-else-if="scope === 'matched' && attrView"> · {{ scene.zones?.filter(z => z.level === "group").length ?? 0 }} 种{{ attributeNames[attrView] }}组合</span>
+              <span v-else-if="scene.plot"> · {{ scene.plot.bins.filter(b => b.count).length }} 个有样本时间箱</span>
             </span>
           </div>
-          <div v-if="applied || highlighted" class="conditions" aria-label="研究条件">
+          <div v-if="filtersActive || highlighted" class="conditions" aria-label="研究条件">
             <p v-if="applied" class="applied-condition"><b>已筛选</b> {{ criteriaText(applied) }} <button type="button" @click="applied = null">撤销筛选</button></p>
-            <p v-if="highlighted" class="draft-condition"><b>高亮 {{ emphasis.size }} 件</b> {{ criteriaText(draft) }}</p>
+            <template v-for="d in attributeDimensions" :key="d">
+              <p v-if="attrApplied[d]" class="applied-condition"><b>已筛选 · {{ attributeNames[d] }}</b> {{ attrText(attrApplied[d]!) }}
+                <button type="button" @click="delete attrApplied[d]">撤销{{ attributeNames[d] }}</button></p>
+            </template>
+            <p v-if="dateRange" class="applied-condition"><b>年代相交</b> {{ formatYears(dateRange) }}</p>
+            <p v-if="highlighted" class="draft-condition"><b>高亮 {{ emphasis.size }} 件</b> {{ pendingText }}</p>
           </div>
         </div>
         <div v-if="status" class="stage-status" role="status">{{ status }} <button v-if="failed" type="button" @click="load">重试</button></div>
         <div v-else-if="!scene.tiles.length" class="stage-status" role="status">
-          <span>当前集合 0 件</span><span v-if="applied">没有符合已应用条件的器物</span>
-          <button v-if="applied" type="button" @click="applied = null">恢复当前集合</button>
+          <span>当前集合 0 件</span><span v-if="filtersActive">没有同时符合已应用条件的器物</span>
+          <button v-if="filtersActive" type="button" @click="restoreFilters">恢复当前集合</button>
         </div>
-        <VisualLayers v-else ref="layers" class="mosaic" :class="{ 'near-view': nearView }" :options="scaleOptions"
+        <VisualLayers v-else ref="layers" class="mosaic" :class="{ 'near-view': nearView && zoomed }" :options="scaleOptions"
           tabindex="0" aria-label="纹片画布，方向键平移，加减键缩放，Home 恢复全景"
           @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="stopDrag" @pointercancel="stopDrag"
           @click.capture="guardClick" @keydown="keyboardPan">
           <template #svg>
+            <TimeAxis v-if="scene.plot" :plot="scene.plot" :range="dateRange" :selected="selectedYears"/>
+            <g v-for="zone in scene.zones" :key="zone.level + ':' + zone.title" class="dimension-zone" :class="zone.level">
+              <rect v-if="zone.level === 'group'" :x="zone.x + 1" :y="zone.y + 1" :width="zone.width - 2" :height="zone.height - 2"
+                rx="1" fill="#252d28" fill-opacity=".62" stroke="#47564b" stroke-width="1"/>
+              <line v-else :x1="zone.x" :x2="Math.min(zone.width, scene.bounds.width)" :y1="zone.y + 28" :y2="zone.y + 28" stroke="#718675"/>
+            </g>
             <line v-for="label in regions" :key="label.key" class="region-leader"
               :x1="label.start.x" :y1="label.start.y" :x2="label.end.x" :y2="label.end.y" :stroke="label.color"/>
           </template>
           <template #world>
             <MosaicTile v-for="tile in scene.tiles" :key="tile.artifact.id"
               :tile="tile" :scale="scale" :in-view="inView(tile)" :picture="photos.get(tile.artifact.id)"
+              :swatches="swatches(tile.artifact)"
               :selected="selected?.id === tile.artifact.id" :compared="catalog.compare.includes(tile.artifact.id)"
               :emphasis="highlighted ? emphasis.has(tile.artifact.id) ? 'match' : 'dim' : 'none'"
               @select="select(tile.artifact)" @inspect="focusTile(tile, true)" @focus-tile="keyboardFocus(tile, $event)"/>
+            <div v-for="zone in scene.zones" :key="zone.level + ':' + zone.title" class="zone-label"
+              :class="zone.level" :title="zone.title + ' · ' + zone.count + ' 件'"
+              :style="{ left: zone.x + 'px', top: zone.y + 'px', width: zone.width + 'px',
+                '--zone-size': Math.min(zone.level === 'section' ? 17 : 12, (zone.level === 'section' ? 22 : 15) / scale) + 'px' }">
+              <span>{{ zone.title }}</span><small>{{ zone.count }}</small>
+            </div>
             <span v-for="label in regions" :key="label.key" class="region-note" aria-hidden="true" :class="label.side"
               :style="{ left: label.box.x + 'px', top: label.box.y + 'px', width: label.box.width + 'px', height: label.box.height + 'px', '--family': label.color }">{{ label.name }}</span>
           </template>
@@ -377,13 +539,29 @@ onUnmounted(() => { request?.abort(); clearTimeout(clickTimer); });
             <div><div class="object-id">Main_ID {{ selected.id }}</div><h2>{{ objectName(selected) }}</h2></div>
             <button type="button" aria-label="关闭器物信息" @click="closeDetail(true)">×</button>
           </header>
-          <p v-if="!visibleIds.has(selected.id)" class="object-status outside-selection">此器物在当前集合之外。</p>
+          <p v-if="!available(selected, dimension)" class="object-status outside-selection">{{ viewName.missing }}<span v-if="exclude(selected)"> · 已被条件排除</span></p>
+          <p v-else-if="!visibleIds.has(selected.id)" class="object-status outside-selection">此器物在当前集合之外。</p>
           <div v-if="currentPicture?.url" class="object-image">
             <ResourceImage v-if="currentPicture.preview && !previewFailed" :key="selected.id" :src="currentPicture.preview"
               :alt="objectName(selected)" eager @failed="previewFailed = true"/>
             <img v-else :src="currentPicture.url" :alt="objectName(selected)">
           </div>
           <p class="object-status">{{ pictureLabels[currentPicture?.state ?? "unknown"] }} · {{ selected.row.博物馆 }}</p>
+          <dl v-if="dimension !== 'motif'" class="dimension-detail">
+            <template v-if="attrView">
+              <dt>规范{{ attributeNames[attrView] }}</dt>
+              <dd>{{ attributes(selected, attrView).join("、") || "未归类" }}</dd>
+              <dt v-if="selected.row.未映射词[attrView === 'material' ? '材质' : '分类']?.length">原项未映射</dt>
+              <dd v-if="selected.row.未映射词[attrView === 'material' ? '材质' : '分类']?.length">
+                {{ selected.row.未映射词[attrView === 'material' ? '材质' : '分类'].join("、") }}
+              </dd>
+            </template>
+            <template v-else>
+              <dt>清洗区间</dt><dd>{{ years(selected) ? formatYears(years(selected)!) : "年代未知" }}</dd>
+              <dt>年代原文</dt><dd>{{ selected.row.年代原文 || "未记录" }}</dd>
+              <dt>依据与状态</dt><dd>{{ selected.row.年代依据 || "未记录" }} · {{ dateLabels[dateKind(selected)].name }}</dd>
+            </template>
+          </dl>
           <p v-if="selected.terms.length > 1" class="object-combination">{{ selected.terms.length }} 个纹样词 · {{ selected.families.length }} 个家族</p>
           <ul v-if="selected.terms.length" class="object-terms">
             <li v-for="term in selected.terms" :key="term">
@@ -411,8 +589,8 @@ onUnmounted(() => { request?.abort(); clearTimeout(clickTimer); });
     <ObserveDialog v-if="observing && selected && currentPicture" :key="selected.id" :artifact="selected"
       :picture="currentPicture" @close="observing = false"/>
     <footer class="explore-foot">
-      <span v-if="records.length">按样本 Main_ID 计数 · 一器一片</span>
-      <span>布局依据标签共现 · 滚轮或加减键缩放 · 拖动或方向键平移</span>
+      <DateRange :range="dateRange" @apply="dateRange = $event"/>
+      <span>跨维条件同时满足 · 一器一片</span>
     </footer>
   </main>
 </template>

@@ -9,6 +9,7 @@ import { byTerm } from "./motifs";
 const props = defineProps<{
   tile: Tile; picture?: TilePicture; scale: number; inView: boolean;
   selected: boolean; emphasis: "none" | "match" | "dim"; compared: boolean;
+  swatches?: readonly { label: string; color: string }[];
 }>();
 const emit = defineEmits<{ select: []; inspect: []; focusTile: [event: FocusEvent] }>();
 const item = computed(() => props.tile.artifact);
@@ -22,7 +23,8 @@ function patternColor(term: string) {
   return group ? "color-mix(in srgb, " + group.family.color + ", #343b38 " + group.shade / 2 + "%)" : "#929a92";
 }
 const name = computed(() => objectName(item.value));
-const description = computed(() => [name.value, item.value.terms.join("、") || "纹样未命中",
+const colors = computed(() => props.swatches ?? item.value.terms.map(term => ({ label: term, color: patternColor(term) })));
+const description = computed(() => [name.value, colors.value.map(c => c.label).join("、") || "本视角未归类",
   pictureLabels[props.picture?.state ?? "unknown"]].join(" · "));
 </script>
 <template>
@@ -32,6 +34,7 @@ const description = computed(() => [name.value, item.value.terms.join("、") || 
       '--name-size': (12 / scale) + 'px' }"
     :data-main-id="item.id" :data-picture-state="picture?.state" :data-emphasis="emphasis"
     :data-families="item.families.join(',')" :data-terms="item.terms.join('、')"
+    :data-attributes="colors.map(c => c.label).join('、')"
     :data-image-level="upgrading && previewReady ? 'preview' : picture?.url ? 'thumb' : 'none'"
     :aria-label="description" :aria-pressed="selected" :title="description"
     @dragstart.prevent @click="emit('select')" @dblclick="emit('inspect')" @focus="emit('focusTile', $event)">
@@ -47,8 +50,8 @@ const description = computed(() => [name.value, item.value.terms.join("、") || 
     <i v-if="picture?.url" class="image-sign candidate-mark" aria-hidden="true" :class="picture.state"></i>
     <span v-if="compared" class="compared-sign" aria-hidden="true">对照</span>
     <span v-if="near" class="tile-name" aria-hidden="true">{{ name }}</span>
-    <span v-if="item.terms.length" class="tile-terms" aria-hidden="true">
-      <i v-for="term in item.terms" :key="term" :data-term="term" :style="{ background: patternColor(term) }"></i>
+    <span v-if="colors.length" class="tile-terms" aria-hidden="true">
+      <i v-for="color in colors" :key="color.label" :data-term="color.label" :style="{ background: color.color }"></i>
     </span>
   </button>
 </template>

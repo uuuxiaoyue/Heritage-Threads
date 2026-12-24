@@ -4,14 +4,13 @@ import type { Tile } from "./layout";
 type Side = "top" | "right" | "bottom" | "left";
 type Box = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
-const width = 104, height = 23;
 const sides: Side[] = ["top", "right", "bottom", "left"];
-const gap = 16;
 const overlap = (a: Box, b: Box, clearance = 0) =>
   a.x < b.x + b.width + clearance && a.x + a.width + clearance > b.x
   && a.y < b.y + b.height + clearance && a.y + a.height + clearance > b.y;
 
-function position(tile: Tile, side: Side): { box: Box; start: Point; end: Point } {
+function position(tile: Tile, side: Side, factor: number): { box: Box; start: Point; end: Point } {
+  const width = 104 * factor, height = 23 * factor, gap = 16 * factor;
   const x = tile.x + tile.width / 2, y = tile.y + tile.height / 2;
   if (side === "top") return {
     box: { x: x - width / 2, y: tile.y - gap - height, width, height },
@@ -31,19 +30,28 @@ function position(tile: Tile, side: Side): { box: Box; start: Point; end: Point 
   };
 }
 
-function outward(tile: Tile, side: Side, all: Tile[]) {
+function outwardSides(tile: Tile, all: Tile[]) {
   const x = tile.x + tile.width / 2, y = tile.y + tile.height / 2;
-  return !all.some(other => {
-    if (other === tile) return false;
-    if (side === "left" || side === "right") {
-      return other.y < y && y < other.y + other.height && (side === "left" ? other.x < tile.x : other.x > tile.x);
+  let left = true, right = true, top = true, bottom = true;
+  for (const other of all) {
+    if (other === tile) continue;
+    if (other.y < y && y < other.y + other.height) {
+      if (other.x < tile.x) left = false;
+      if (other.x > tile.x) right = false;
     }
-    return other.x < x && x < other.x + other.width && (side === "top" ? other.y < tile.y : other.y > tile.y);
-  });
+    if (other.x < x && x < other.x + other.width) {
+      if (other.y < tile.y) top = false;
+      if (other.y > tile.y) bottom = false;
+    }
+    if (!left && !right && !top && !bottom) break;
+  }
+  const exposed = { top, right, bottom, left };
+  return sides.filter(side => exposed[side]);
 }
 
-export function annotateRegions(tiles: Tile[]) {
+export function annotateRegions(tiles: Tile[], factor = 1) {
   const marks: (ReturnType<typeof position> & { key: string; name: string; color: string; side: Side })[] = [];
+  const exposed = new Map<Tile, Side[]>();
   const active = families.map(family => ({ family, members: tiles.filter(t => t.artifact.families.includes(family.key)) }))
     .filter(r => r.members.length).sort((a, b) => a.members.length - b.members.length);
   for (const { family, members } of active) {
@@ -54,12 +62,19 @@ export function annotateRegions(tiles: Tile[]) {
       y += weight * (tile.y + tile.height / 2);
       total += weight;
     }
-    const candidates = members.flatMap(tile => sides.filter(side => outward(tile, side, tiles)).map(side => {
-      const p = position(tile, side);
-      const d = Math.hypot(p.start.x - x / total, p.start.y - y / total);
-      const score = d + 38 * (tile.artifact.families.length - 1) + (side === "left" || side === "right" ? 13 : 0);
-      return { ...p, side, score };
-    })).sort((a, b) => a.score - b.score);
+    const candidates = members.flatMap(tile => {
+      let edges = exposed.get(tile);
+      if (!edges) {
+        edges = outwardSides(tile, tiles);
+        exposed.set(tile, edges);
+      }
+      return edges.map(side => {
+        const p = position(tile, side, factor);
+        const d = Math.hypot(p.start.x - x / total, p.start.y - y / total);
+        const score = d + 38 * (tile.artifact.families.length - 1) + (side === "left" || side === "right" ? 13 : 0);
+        return { ...p, side, score };
+      });
+    }).sort((a, b) => a.score - b.score);
     const best = candidates.find(c => !tiles.some(t => overlap(c.box, t, 5))
       && !marks.some(m => overlap(c.box, m.box, 10)));
     if (best) marks.push({ ...best, key: family.key, name: family.name, color: family.color });

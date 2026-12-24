@@ -6,6 +6,7 @@ export type PictureState = "candidate" | "verified" | "ambiguous" | "missing" | 
 export interface TilePicture {
   state: PictureState;
   url?: string;
+  thumb?: string;
   preview?: string;
   original?: string;
   ratio?: number;
@@ -22,6 +23,31 @@ const sourceNotice = "/api/v1/picture-assets/1a1af2ebcf535181aed9828beb9e80e3b4b
 
 function originalFor(preview?: string | null) {
   return preview?.replace(/\/preview$/, "/original");
+}
+
+export function atlasPicture(item: Artifact): TilePicture {
+  const thumb = item.row.缩略图 ?? undefined, preview = item.row.预览图 ?? undefined;
+  if (thumb?.startsWith(sourceNotice) || preview?.startsWith(sourceNotice)) return { state: "source-placeholder" };
+  if (!thumb && !preview) return { state: "unknown" };
+  return { thumb, preview, original: originalFor(preview), state: "candidate" };
+}
+
+export async function resolveUnassigned(items: Artifact[], state: Map<string, TilePicture>, signal: AbortSignal) {
+  const missing = items.filter(item => state.get(item.id)?.state === "unknown");
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(6,missing.length) }, async () => {
+    while (!signal.aborted && next < missing.length) {
+      const item = missing[next++];
+      try {
+        const rows = await getPictureCandidates(item.id,signal);
+        const found = rows.find(row => String(row.status) === "verified");
+        const picture: TilePicture = found
+          ? { state: "verified", thumb: found.thumb, preview: found.preview, original: originalFor(found.preview) }
+          : { state: rows.some(row => row.status === "ambiguous") ? "ambiguous" : "missing" };
+        state.set(item.id,picture);
+      } catch { /* A request failure stays unknown. */ }
+    }
+  }));
 }
 
 export function pictureLibrary(signal: AbortSignal) {

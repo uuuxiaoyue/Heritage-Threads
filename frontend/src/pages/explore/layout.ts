@@ -44,7 +44,7 @@ function anchors(items: Artifact[], width: number, height: number) {
   return new Map(active.map((f, i) => [f.key, spots[selected[i]]]));
 }
 
-function targets(items: Artifact[], width: number, height: number) {
+export function motifTargets(items: Artifact[], width: number, height: number) {
   const roots = anchors(items, width, height);
   const terms = new Map<string, Point>();
   const mid = { x: width / 2, y: height / 2 };
@@ -248,7 +248,7 @@ export function layoutMosaic(artifacts: readonly Artifact[], ratios: ReadonlyMap
   if (!items.length) return { tiles: [] as Tile[], bounds: { x: 0, y: 0, width: 1, height: 1 } };
   const width = Math.sqrt(items.length * cellArea * 1.64), height = items.length * cellArea / width;
   const middle = { x: width / 2, y: height / 2 };
-  const entries = targets(items, width, height).map(e => ({
+  const entries = motifTargets(items, width, height).map(e => ({
     ...e, ratio: clamp(ratios.get(e.artifact.id) || 1, 0.49, 2.04),
   })).sort((a, b) => dist(a.target, middle) - dist(b.target, middle)
     || a.artifact.combination.localeCompare(b.artifact.combination, "zh") || identity(a.artifact, b.artifact));

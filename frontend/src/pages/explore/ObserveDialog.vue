@@ -17,7 +17,7 @@ async function load() {
   const levels = [
     [props.picture.original, "原图"],
     [props.picture.preview, "预览图 · 原图不可用"],
-    [props.picture.url, "缩略图 · 高清资源不可用"],
+    [props.picture.url ?? props.picture.thumb, "缩略图 · 高清资源不可用"],
   ] as const;
   for (const [url, label] of levels) {
     if (!url) continue;

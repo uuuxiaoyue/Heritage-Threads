@@ -3,7 +3,7 @@ import type { Tile } from "./layout";
 import { attributes, midpoint, years, type AttributeDimension } from "./dimensions";
 
 export interface Box { x: number; y: number; width: number; height: number }
-export interface Zone extends Box { title: string; count: number; level: "group" | "section" }
+export interface Zone extends Box { title: string; count: number; level: "group" | "section"; labelHeight?: number }
 export interface Plot { start: number; end: number; step: number; binWidth: number; axisY: number;
   bins: { start: number; count: number; top: number }[] }
 export interface DimensionScene { tiles: Tile[]; bounds: Box; zones?: Zone[]; plot?: Plot }
@@ -50,6 +50,76 @@ function nearby(groups: Group[]) {
     ordered.push(remaining.splice(best, 1)[0]);
   }
   return ordered;
+}
+
+const groupColumn = 84, groupRow = 78, groupGap = 8;
+
+function fillBlocks(groups: Group[], limit: number, top: number, tiles: Tile[], zones: Zone[]) {
+  const skyline = Array<number>(limit).fill(top);
+  let previous: { group: Group; x: number; y: number } | undefined;
+  let width = 0;
+  for (const group of groups) {
+    const count = group.items.length;
+    const base = Math.min(limit, count, Math.ceil(Math.sqrt(count * 1.45)));
+    const widths = new Set([base, Math.max(1, Math.floor(base * .8)), Math.min(limit, count, Math.ceil(base * 1.18))]);
+    const header = count >= 30 ? 84 : count >= 8 ? 48 : 22;
+    const affinity = previous ? shared(previous.group.terms, group.terms) : 0;
+    let best = { score: Infinity, column: 0, columns: base, y: top, rows: 1 };
+    for (const columns of widths) {
+      const rows = Math.ceil(count / columns);
+      for (let column = 0; column <= limit - columns; column++) {
+        const span = skyline.slice(column, column + columns);
+        const y = Math.max(...span);
+        const air = span.reduce((sum, height) => sum + y - height, 0) / columns;
+        const x = (column + columns / 2) * groupColumn;
+        const distance = previous ? Math.hypot(x - previous.x, y - previous.y) : 0;
+        const score = y + rows * groupRow * .65 + air * 1.35 + Math.abs(columns - base) * 7 + affinity * distance * .17;
+        if (score < best.score) best = { score, column, columns, y, rows };
+      }
+    }
+    const { column, columns, rows, y } = best;
+    const x = column * groupColumn, w = columns * groupColumn - groupGap;
+    const h = rows * groupRow + header;
+    zones.push({ x, y, width: w, height: h, title: title(group), level: "group", count, labelHeight: header });
+    for (let row = 0, index = 0; row < rows; row++) {
+      const rowCount = Math.floor(count / rows) + Number(row < count % rows);
+      const tileWidth = w / rowCount;
+      for (let c = 0; c < rowCount; c++, index++) {
+        tiles.push({ artifact: group.items[index], x: x + c * tileWidth, y: y + header + row * groupRow, width: tileWidth, height: groupRow });
+      }
+    }
+    skyline.fill(y + h + groupGap, column, column + columns);
+    width = Math.max(width, x + w);
+    previous = { group, x: x + w / 2, y: y + h / 2 };
+  }
+  return { width, bottom: Math.max(...skyline) - groupGap };
+}
+
+export function fullMaterialScene(items: readonly Artifact[]): DimensionScene {
+  if (!items.length) return empty();
+  const tiles: Tile[] = [], zones: Zone[] = [];
+  const columns = Math.max(1, Math.ceil(Math.sqrt(items.length * 1.65)));
+  const { width, bottom } = fillBlocks(nearby(combinations(items, "material")), columns, 0, tiles, zones);
+  return { tiles, zones, bounds: { x: 0, y: 0, width, height: bottom } };
+}
+
+export function fullCategoryScene(items: readonly Artifact[]): DimensionScene {
+  if (!items.length) return empty();
+  const tiles: Tile[] = [], zones: Zone[] = [];
+  const groups = combinations(items, "category");
+  const columns = Math.max(1, Math.ceil(Math.sqrt(items.length * 2.1)));
+  const header = 128;
+  let top = 0, width = 0;
+  for (const single of [true, false]) {
+    const section = groups.filter(g => (g.terms.length === 1) === single);
+    if (!section.length) continue;
+    const packed = fillBlocks(nearby(section), columns, top + header + 12, tiles, zones);
+    zones.push({ x: 0, y: top, width: packed.width, height: header, labelHeight: header, level: "section",
+      title: single ? "单一分类" : "复合分类", count: section.reduce((n, g) => n + g.items.length, 0) });
+    width = Math.max(width, packed.width);
+    top = packed.bottom + 32;
+  }
+  return { tiles, zones, bounds: { x: 0, y: 0, width, height: top - 32 } };
 }
 
 function partition<T>(items: readonly T[], rect: Box, weight: (item: T) => number, leaf: (item: T, box: Box) => void) {
@@ -144,7 +214,16 @@ export function timelineDomain(all: readonly Artifact[]) {
 }
 export const timeX = (plot: Plot, year: number) => (year - plot.start) / plot.step * plot.binWidth;
 
-export function timeScene(items: readonly Artifact[], domain: { start: number; end: number }): DimensionScene {
+export function suggestedTimeLanes(items: readonly Artifact[], domain: { start: number; end: number }) {
+  const bins = Array.from({ length: (domain.end - domain.start) / timeStep }, () => 0);
+  for (const r of items) {
+    const span = years(r);
+    if (span) bins[Math.floor((midpoint(span)-domain.start)/timeStep)]++;
+  }
+  return Math.max(3, Math.ceil(Math.sqrt(Math.max(1,...bins)*1.9/Math.max(1,bins.length))));
+}
+
+export function timeScene(items: readonly Artifact[], domain: { start: number; end: number }, lanes = 3): DimensionScene {
   const bins = Array.from({ length: (domain.end - domain.start) / timeStep }, (_, i) => ({
     start: domain.start + i * timeStep,
     records: [] as Artifact[],
@@ -153,7 +232,7 @@ export function timeScene(items: readonly Artifact[], domain: { start: number; e
     const span = years(r);
     if (span) bins[Math.floor((midpoint(span) - domain.start) / timeStep)].records.push(r);
   }
-  const binWidth = 168, lanes = 3, tileHeight = 59, tileWidth = 53;
+  const binWidth = lanes * 53 + 9, tileHeight = 59, tileWidth = 53;
   const max = Math.max(1, ...bins.map(b => Math.ceil(b.records.length / lanes)));
   const axisY = max * tileHeight + 36;
   const tiles = bins.flatMap((bin, i) => [...bin.records].sort((a, b) =>
@@ -163,5 +242,6 @@ export function timeScene(items: readonly Artifact[], domain: { start: number; e
   })));
   const plot: Plot = { ...domain, axisY, binWidth, step: timeStep,
     bins: bins.map(b => ({ start: b.start, count: b.records.length, top: axisY - 14 - Math.ceil(b.records.length / lanes) * tileHeight })) };
-  return { tiles, bounds: { x: -26, y: 0, width: binWidth * bins.length + 55, height: axisY + 76 }, plot };
+  const margin = lanes > 3 ? 330 : 76;
+  return { tiles, bounds: { x: -margin / 2, y: 0, width: binWidth * bins.length + margin, height: axisY + margin }, plot };
 }

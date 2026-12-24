@@ -141,6 +141,16 @@ MOTIF = lexicon("""
 狮纹|lion;lions;獅子
 """)
 
+# AI-assisted normalization/clustering of raw terms that were not covered by the
+# base lexicon. The extension is kept as data so updates are reviewable: every
+# entry is still (raw term -> normalized Chinese tag). Base entries win if a
+# term ever appears in both places. Terms that were only noise/annotations are
+# mapped to explicit "其他…" buckets rather than silently dropped.
+_EXTENSION = json.loads((Path(__file__).with_name('lexicon_extensions.json')).read_text(encoding='utf8'))
+for _name, _target in (('材质', MATERIAL), ('技法', TECHNIQUE), ('分类', CATEGORY)):
+    for _term, _label in _EXTENSION[_name].items():
+        _target.setdefault(_term, _label)
+
 def normalize_term(s):
     s = s.lower().strip()
     # Remove balanced parenthetical explanations before splitting.

@@ -14,7 +14,11 @@ const nav = read("navigation.js");
 const intro = nav.slice(nav.indexOf("const source"), nav.indexOf("function route("));
 const atlas = read("atlas.js");
 const lab = read("lab.js");
-let overview = read("overview.js");
+let overview = read("overview.js").replace(/K = \[.*?\],/, "K = overviewGroups,");
+overview = overview.replace("Math.min(h * 0.46, w * (w < 510 ? 0.46 : 0.34))", "orbitRadius(w,h) - 42")
+  .replace('function pause() {', 'function pause() { options.onOrbit?.(mode, run);')
+  .replace('function draw() {', 'function draw() { options.onOrbit?.(mode, run);')
+  .replace('每瓣一馆，彩弧表示馆内已分组藏品的材质占比。点花瓣选馆，再点材质筛选。','每瓣一馆。拖动外环，点选材质展开花冠。');
 overview = overview.slice(0, overview.indexOf('Promise.all(\n  ["data.json"'));
 overview = overview.replace(/for \(let i = 0; i < 8; i\+\+\)[\s\S]*?let D = \[\]/, "let D = []");
 overview = overview.replace('document.querySelector("canvas")', '$("chart").querySelector("canvas")');
@@ -22,25 +26,59 @@ overview = overview.replaceAll('document.querySelector("#overview h1")', '$("ove
 overview = overview.replaceAll('document.querySelector("#overview .lead p")', '$("overview").querySelector(".lead p")');
 overview = overview.replaceAll('document.querySelectorAll("#views button")', '$("views").querySelectorAll("button")');
 overview = overview.replace(/document\s*\.querySelectorAll\("#views button"\)/g, '$("views").querySelectorAll("button")');
-overview = overview.replace('requestAnimationFrame(frame);\nfunction dot', 'function dot');
-overview = overview.replace('requestAnimationFrame(frame);\n}', 'if (!disposed && run) animation = requestAnimationFrame(frame);\n}');
-overview = overview.replace('  run = !run;\n  pause();', '  run = !run;\n  if (run) animation = requestAnimationFrame(frame);\n  else { cancelAnimationFrame(animation); g.clearRect(0, 0, fx.width, fx.height); }\n  pause();');
+// The brocade and landscape manage their own animation loops.
+overview = overview.replace(/function frame\(t\)[\s\S]*?(?=let paintFlower)/, "")
+  .replace(/  clock = 0,[\s\S]*?tracks = \[\],\n/, "");
+overview = overview.slice(0,overview.indexOf("function river(")) +
+  `const octet = createOctet(cv, $("hint"), buttons, (i,j) => { a=i; b=j; draw(); });
+const landscape = createScroll();
+let era = -1;
+function syncGallery() {
+  sel = D.filter(r => (a<0 || a===r[0]) && (b<0 || b===r[1]) &&
+    (era<0 || periodIndex(r[6])===era));
+  const summary = $("summary");
+  summary.innerHTML = [M[a] || "全部馆藏",K[b],era<0 ? "" : period(era)]
+    .filter(Boolean).join(" × ") + "　<strong>" + count(sel.length) + "</strong> 件";
+  $("reset").hidden = a < 0 && b < 0 && era < 0;
+  options.onFilter?.(a,b,era);
+}
+const cursor = scrollCursor(cv,g,$("hint"), index => {
+  if (index === era) return;
+  era = index;
+  syncGallery();
+});
+$("redrawScroll").onclick = () => {
+  if(mode !== 2)return;
+  landscape.stop();
+  if(!run && !matchMedia("(prefers-reduced-motion: reduce)").matches)$("pause").onclick();
+  draw();
+};
+` + overview.slice(overview.indexOf("function inspect("));
+overview = overview.replace("八馆藏珍，共绽一花","万物生花").replace("一线一物，织见八馆","八馆织珍").replace("时间流过，器物留下","千年流转")
+  .replace("每 200 年一段，河流厚度表示件数，筛选后纵向自适应。轻触查看起始年分布。","每 200 年一段。点击锁定年代，左右键切换。")
+  .replace("run = !run;", "run = !run; if(mode === 2) landscape.play(run); if(mode === 1) octet.play(run);")
+  .replace("点选馆名或材质，看看同一种材料在哪些馆藏里相遇。","悬停看分布，点选馆名、材质或丝线筛选。")
+  .replace("d = 2,", "d = Math.min(3, window.devicePixelRatio || 1),")
+  .replace("if (run && i !== 0)", "if (run && i === 1)")
+  .replace("el.lastChild.textContent = count(val(j, i));", 'if (j) el.querySelector(".bar").style.background = mode === 2 ? landscapePalette[i] : C[i];\n    el.lastChild.textContent = count(val(j, i));')
+  .replace("function inspect(ev, click) {", "function inspect(ev, click) { if(mode===1)return octet.inspect(ev,click); if(mode===2)return cursor.inspect(ev,click);")
+  .replace("tracks = [];", "if(mode !== 1) octet.stop(); if(mode !== 2) { era=-1; landscape.stop(); cursor.set(null); }")
+  .replace('cv.onpointerleave = () => ($("hint").hidden = true);','cv.onpointerleave = () => { if(mode===2) cursor.leave(); else $("hint").hidden = true; };')
+  .replace("if (mode === 2) return river(w, h);", "if (mode === 2) { probe = landscape.render(ctx,g,w,h,D,a,b,run,scope); cursor.set(probe,era); return; }");
+// Replace only the old thread chart, retaining the shared filter and record controls.
+overview = overview.slice(0, overview.indexOf("  const linked =")) +
+  "  octet.render(D,a,b,run);\n}\n" + overview.slice(overview.indexOf("function feature(i)"));
 const startFeature = overview.indexOf("function feature(i)");
 const endFeature = overview.indexOf("function play()", startFeature);
-overview = overview.slice(0, startFeature) + `
-function feature(i) {
-  f = i;
-  const [pic, id, title, year, note] = F[i];
-  const r = D.find(x => String(x[2]) === String(id));
-  $("pic").src = pic;
-  $("pic").alt = title;
-  $("name").textContent = title;
-  $("meta").textContent = M[r[0]] + " · " + year + " / " + id;
-  $("note").textContent = note;
-  [...$("dots").children].forEach((el, k) => el.className = i === k ? "on" : "");
+overview = (overview.slice(0, startFeature) + overview.slice(endFeature))
+  .replace(/,\n  F = \[[\s\S]*?\n  \];/, ";")
+  .replace("  f = 0,\n", "")
+  .replace(/  sel = D\.filter\(\(r\).*?;\n/, "  syncGallery();\n")
+  .replace(/  \$\("summary"\).innerHTML =[\s\S]*?(?=  if \(mode === 0\) return polar)/, "")
+  .replace('el.style.top = y(i, j) - 21 + "px";', 'el.style.top = mode === 0 ? "calc(50% + " + (i-3.5) + " * var(--row-height))" : "";');
+if (!overview.includes("function draw()") || !overview.includes("syncGallery();\n  const scope")) {
+  throw Error("Overview adapter could not locate the shared filter controls");
 }
-` + overview.slice(endFeature);
-overview = overview.replace('ctx.scale(d, d);', 'ctx.scale(d, d);');
 overview = overview.replace(/\/\s*rows\.length;/, "/ Math.max(1, rows.length);");
 overview = overview.replace('for (let j = 0; j < 150; j++) {', 'for (let j = 0; j < (rows.length ? 150 : 0); j++) {');
 let code = intro + "\n" + lab + "\n" + atlas + "\n" + overview;
@@ -68,7 +106,7 @@ function moreRows() {
     const el = document.createElement("article");
     el.textContent = (row[3] || "未题名") + " · " + row[2];
     const sm = document.createElement("small");
-    sm.textContent = M[row[0]] + " · " + row[5] + " / 起始年 " + (row[6] ?? "未知");
+    sm.textContent = [M[row[0]], row[8] !== "——" ? row[8] : "", row[9], row[4], row[5], row[6] == null ? "" : "起始年 " + (row[6] <= 0 ? "前" + (1-row[6]) : row[6])].filter(Boolean).join(" · ");
     el.append(sm);
     const btn = document.createElement("button");
     btn.className = "outline"; btn.textContent = "查看器物";
@@ -83,7 +121,7 @@ code = code.replaceAll('href="${source(x)}"', 'href="#" data-click="inspectId(${
 code = code.replaceAll('q.img || q.o + ".jpg"', '(items.find(x => x.id === q.id)?.img || "")');
 code = code.replaceAll('href="${q.o}.jpg"', 'href="${items.find(x => x.id === q.id)?.img || ""}"');
 code = code.replaceAll(' src="${', ' data-image="${');
-code = code.replace('$("pic").src = pic;', 'setImage($("pic"), pic);');
+
 code = code.replace('function switchExplore(next) {', `function switchExplore(next) {
   if (switchGroup && options.section === "explore" && next < 3 && current !== next) {
     switchGroup(next); return;
@@ -99,9 +137,14 @@ code = code.replace('const cv = document.querySelector("canvas")', 'const cv = $
 code = code.replace('const $ = (id) => $root.querySelector("#" + id),', 'const $ = (id) => $root.querySelector("#" + id),');
 // The original canvas renderer and SVG paths remain the source of the compositions.
 const header = `// Generated by frontend/scripts/restore-exhibition.mjs. Edit the retained drawings or the adapter.
+import { createOctet } from "../pages/overview/octet/index.js";
+import { periodIndex, period, createScroll, landscapePalette, scrollCursor } from "../pages/overview/landscape.js";
+import { groups as overviewGroups, overviewRows } from "../pages/overview/rows.js";
+import { orbitRadius, splitMaterials, palette } from "../pages/overview/orbit.js";
+import { materialCounts } from "../pages/overview/material.ts";
 import { images } from "../resources/images.ts";
 export function mountExhibition($root, options) {
-let disposed = false, animation = 0, switchGroup = null;
+let disposed = false, switchGroup = null;
 const motifNames = ["花叶", "禽鸟", "龙纹", "山水", "人物", "几何", "走兽", "其他 / 未知"];
 const selectedSource = "all";
 const inspectObject = id => { if (id != null) options.inspect(String(id)); };
@@ -188,6 +231,11 @@ function start(rows) {
     const k = patterns.findIndex(p => p.test(v)); return k < 0 ? 7 : k;
   }))];
   const matPatterns = [/陶|瓷|釉|炻/,/丝|绢|织|绸|锦|棉|布|亚麻|羊毛/,/金|银|铜|铁|钢|锡|钴/,/玉|石|琥珀|玻璃|珠/,/纸|画|墨|版/,/漆|木|竹/,/牙|骨|贝/];
+  if (options.section === "overview") {
+    const overviewData = options.overviewData;
+    if (!overviewData?.material_groups || !overviewData.display_names) throw Error("请在 data/overview 放置材质分组和补名文件");
+    rows = overviewRows(rows, overviewData);
+  }
   items = rows.map(r => {
     const tags = classify(r.纹样, motifPatterns);
     const mat = classify(r.材质, matPatterns)[0] ?? 7;
@@ -197,48 +245,55 @@ function start(rows) {
       t:tags.length ? tags : [7], p:places.join("、") || "制作地未知", g:places.join("、") || "未知",
       lo:r.起始年, hi:r.终止年 ?? r.起始年, date:r.年代原文 || "年代未知",
       img:r.预览图 || r.缩略图 || blank, thumb:r.缩略图 || blank, material:mat,
-      craft:(r.技法 || []).join("、") || "未知", record:r, museum:Math.max(0,museumMatch.findIndex(p => p.test(r.博物馆 || ""))), core:-1 };
+      craft:(r.技法 || []).join("、") || "未知", record:r, museum:r.museum ?? museumMatch.findIndex(p => p.test(r.博物馆 || "")), core:-1 };
   });
   if (!items.length) return;
-  D = items.map(x => [x.museum, x.material < 2 ? x.material === 0 ? 2 : 1 : x.material === 2 ? 3 : x.material === 3 ? 4 : x.material === 7 ? 6 : 5, x.id, x.n, (x.record.材质 || []).join("、"), x.date, x.lo]);
-  // Match the seven overview material groups used by the original drawing.
-  items.forEach((x,i) => {
-    const text = (x.record.材质 || []).join(" ");
-    const rules = [/丝|绢|绸/,/棉|麻|毛|纤维/,/陶|瓷|釉|炻/,/金|银|铜|铁|钴/,/玻璃|玉|石|琥珀/];
-    const k = rules.findIndex(p => p.test(text));
-    D[i][1] = k >= 0 ? k : text && !/未知|未标明/.test(text) ? 5 : 6;
+  D = items.map(x => {
+    const r = x.record;
+    return [x.museum, r.group ?? -1, x.id, x.n, r.materialLabel || "", x.date, x.lo, r.tags || [], x.o, r.补名 ? "描述性补名" : "", overviewGroups[r.group] || ""];
   });
+  C.splice(0, C.length, ...palette);
+  if (options.section === "overview") options.onMaterials?.(splitMaterials(rows, options.overviewData.silk_terms));
+  $("otherDetails").onclick = () => {
+    const sets = D.filter(r => r[1] === overviewGroups.indexOf("其他") && (a < 0 || r[0] === a)).map(r => r[7]);
+    $("otherTitle").textContent = (M[a] || "全部馆藏") + " · 其他材质 " + sets.length + " 件";
+    for (const [id, combined] of [["otherTags", false], ["otherSets", true]]) {
+      $(id).replaceChildren(...materialCounts(sets, combined).map(([name, total]) => {
+        const entry = document.createElement("div");
+        entry.textContent = name + "　" + total + " 件";
+        return entry;
+      }));
+    }
+    $("materialDialog").showModal();
+  };
   M.splice(0, M.length, ...museumNames);
   materials.splice(0, materials.length, ...items.map(x => x.material));
   crafts.splice(0, crafts.length, ...items.map(x => x.craft));
-  const featured = [...items].sort((a,b) => Number(b.record.预览图 != null) - Number(a.record.预览图 != null));
-  const preferred = [130981,491359,401221,136178,131009,492551].map(id => items.find(x => x.id === id)).filter(Boolean);
-  const picks = [...new Set([...preferred, ...featured])].slice(0,6);
-  F.splice(0, F.length, ...picks.map(x => [x.img,x.id,x.n,x.date,x.p + " · " + x.craft]));
-  F.forEach((x,i) => {
-    const e = document.createElement("button"); e.setAttribute("aria-label", x[2]);
-    e.innerHTML = "<i></i>"; e.onclick = () => feature(i); $("dots").append(e);
-  });
-  [$("reset"),$("next"),$("locate"),$("open"),$("more"),$("search"),$("pause"),$("audio")].forEach(x => { if(x) x.type = x.type || "button"; });
-  $("next").onclick = () => feature((f + 1) % F.length);
-  $("locate").onclick = () => { const row = D.find(r => String(r[2]) === String(F[f][1])); if(row) { [a,b] = row; draw(); } };
-  $("reset").onclick = () => { a = b = -1; draw(); };
+  if(options.section === "overview") {
+    options.onCollection?.(items.map(({id,n,record:r}) => ({
+      id:String(id), name:n, museum:r.museum, institution:M[r.museum],
+      group:r.group, material:r.materialLabel || "材质未记录",
+      era:periodIndex(r.起始年),
+      image:r.预览图 || r.缩略图
+    })));
+  }
+  $("reset").onclick = () => { options.resetOrbit?.(); era = a = b = -1; draw(); };
   $("open").onclick = () => { $("search").value = ""; lookup(); $("records").showModal(); };
   $("search").oninput = lookup; $("more").onclick = moreRows; $("audio").onclick = play;
-  feature(0);
+
   // Create overview controls only when their page is visible.
   [M,K].forEach((arr,j) => arr.forEach((str,i) => {
     const el = document.createElement("button");
     el.className = j ? "node right" : "node";
     el.innerHTML = str + (j ? '<span class="bar" style="background:'+C[i]+'"></span>' : '') + "<i></i>";
-    el.onclick = () => { if(j) b = b === i ? -1 : i; else a = a === i ? -1 : i; draw(); };
+    el.onclick = () => { if(mode===1) return octet.choose(j,i); if(j) b = b === i ? -1 : i; else a = a === i ? -1 : i; draw(); };
     $("chart").append(el); buttons.push([el,j,i]);
   }));
   const selected = items.findIndex(x => String(x.id) === String(options.object));
   pick = Math.max(0, selected);
   if(options.section === "overview") {
     $("overview").hidden = false; $("explore").hidden = true;
-    switchTo(0); pause(); if (run) animation = requestAnimationFrame(frame);
+    switchTo(options.view===2 ? 2 : options.view===1 ? 1 : 0); pause();
   } else {
     $("overview").hidden = true; $("explore").hidden = false;
     $("atlasTitle").textContent = options.section === "explore" ? "万象探索" : "文明互鉴";
@@ -286,8 +341,19 @@ function start(rows) {
 }
 return {
   start,
+  setRotation,
+  locate(id) {
+    const row = D.find(r => String(r[2]) === id);
+    if (!row) return;
+    [a,b] = row;
+    if (mode === 2) {
+      era = periodIndex(row[6]);
+    }
+    draw();
+  },
+  pickMaterial(index) { if (mode===0 && b!==index) { b=index; draw(); } },
   dispose() {
-    disposed = true; cancelAnimationFrame(animation);
+    disposed = true; octet.stop(); cursor.set(null); landscape.stop(); paintFlower = null;
     mutations.disconnect(); imageObserver.disconnect();
     for (const el of [...imageStates.keys()]) releaseImage(el);
     window.removeEventListener("resize", resize);

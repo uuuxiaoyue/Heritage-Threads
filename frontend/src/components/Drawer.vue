@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { useRoute } from "vue-router";
+import { overviewData } from "../pages/overview/data";
 import { ref, onMounted } from "vue";
 import { useCatalog } from "../stores/catalog";
 import { display, title } from "../api";
 import Picture from "./Picture.vue";
 import CandidatePictures from "./CandidatePictures.vue";
 defineEmits(["close"]);
+const route = useRoute();
 const s = useCatalog(),
   panel = ref<HTMLDialogElement>();
 onMounted(() => panel.value?.showModal());
@@ -24,7 +27,11 @@ onMounted(() => panel.value?.showModal());
           ×
         </button>
       </header>
-      <h2>{{ title(s.detail) }}</h2>
+      <template v-if="route.name === 'overview' && overviewData.display_names?.[s.detail.main_id]">
+        <h2>{{ overviewData.display_names[s.detail.main_id] }}</h2>
+        <small>描述性补名 · 非馆方定名</small>
+      </template>
+      <h2 v-else>{{ title(s.detail) }}</h2>
       <Picture :item="s.detail" />
       <CandidatePictures :main-id="s.id" />
       <dl>

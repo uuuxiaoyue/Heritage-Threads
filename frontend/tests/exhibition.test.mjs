@@ -46,7 +46,9 @@ const rows = Array.from({ length: 150 }, (_, i) => ({
 test("all three exhibition sections initialize and dispose", () => {
   for (const section of ["overview", "explore", "exchange"]) {
     const root = new Element();
-    const controller = mountExhibition(root, { section, view: 0, inspect() {}, navigate() {} });
+    const controller = mountExhibition(root, { section, view: 0,
+      overviewData: { material_groups: Object.fromEntries(rows.map(r => [r.Main_ID, "丝织"])), display_names: {} },
+      inspect() {}, navigate() {} });
     assert.doesNotThrow(() => controller.start(rows), section);
     controller.dispose();
   }

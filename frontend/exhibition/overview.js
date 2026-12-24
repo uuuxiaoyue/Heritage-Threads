@@ -91,7 +91,7 @@ const fx = $("motion"),
   tau = Math.PI * 2,
   css = ["八馆藏珍，共绽一花", "一线一物，织见八馆", "时间流过，器物留下"],
   tips = [
-    "每瓣一馆，彩弧长短表示馆内材质占比。点花瓣选馆，再点材质筛选。",
+    "每瓣一馆，彩弧表示馆内已分组藏品的材质占比。点花瓣选馆，再点材质筛选。",
     "点选馆名或材质，看看同一种材料在哪些馆藏里相遇。",
     "每 200 年一段，河流厚度表示件数，筛选后纵向自适应。轻触查看起始年分布。",
   ];
@@ -103,12 +103,12 @@ function switchTo(i) {
   document.querySelector("#overview h1").textContent = css[i];
   document.querySelector("#overview .lead p").textContent = tips[i];
   draw();
-  if (run)
+  if (run && i !== 0)
     cv.animate(
       [
         {
           opacity: 0.1,
-          transform: i === 0 ? "scale(.84) rotate(-12deg)" : "scale(.95)",
+          transform: "scale(.95)",
         },
         { opacity: 1, transform: "none" },
       ],
@@ -127,7 +127,7 @@ document
   .querySelectorAll("#views button")
   .forEach((e, i) => (e.onclick = () => switchTo(i)));
 function frame(t) {
-  if (run && !$("overview").hidden && t - last > 24) {
+  if (run && mode !== 0 && !$("overview").hidden && t - last > 24) {
     clock += Math.min(t - last, 60) * 0.001;
     last = t;
     g.clearRect(0, 0, fx.width, fx.height);
@@ -148,20 +148,31 @@ function dot(x, y, c, r = 1) {
   g.fill();
   g.globalAlpha = 1;
 }
+// Rebuild intricate embroidery only for a new filter or canvas size.
+let paintFlower = null, rotationAngle = 0;
+function setRotation(radians) {
+  rotationAngle = radians;
+  if (mode === 0) paintFlower?.();
+}
 function polar(w, h) {
+  const cache = document.createElement("canvas");
+  cache.width = cv.width;
+  cache.height = cv.height;
+  const ink = cache.getContext("2d");
+  ink.scale(cache.width / w, cache.height / h);
   const x = w / 2,
     y = h / 2,
     r = Math.min(h * 0.46, w * (w < 510 ? 0.46 : 0.34)),
     step = tau / 8;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(r, r);
+  ink.save();
+  ink.translate(x, y);
+  ink.scale(r, r);
   function ring(rad, col, l = 0.002, start = 0, end = tau) {
-    ctx.strokeStyle = col;
-    ctx.lineWidth = l;
-    ctx.beginPath();
-    ctx.arc(0, 0, rad, start, end);
-    ctx.stroke();
+    ink.strokeStyle = col;
+    ink.lineWidth = l;
+    ink.beginPath();
+    ink.arc(0, 0, rad, start, end);
+    ink.stroke();
   }
   for (let z of [0.232, 0.255, 0.815, 0.837, 0.942, 0.956, 1])
     ring(z, "#cca76f99");
@@ -174,22 +185,22 @@ function polar(w, h) {
       (i * tau) / 160 + 0.003,
     );
   for (let j = 0; j < 12; j++) {
-    ctx.beginPath();
+    ink.beginPath();
     for (let i = 0; i <= 1000; i++) {
       let u = (i * tau) / 1000,
         rr = 0.89 + 0.042 * Math.cos(32 * u + j * 0.3);
-      ctx.lineTo(rr * Math.cos(u), rr * Math.sin(u));
+      ink.lineTo(rr * Math.cos(u), rr * Math.sin(u));
     }
-    ctx.strokeStyle = "#deb87955";
-    ctx.lineWidth = 0.002;
-    ctx.stroke();
+    ink.strokeStyle = "#deb87955";
+    ink.lineWidth = 0.002;
+    ink.stroke();
   }
   M.forEach((name, i) => {
     let phi = step * i - Math.PI / 2,
-      rows = D.filter((row) => row[0] === i);
-    ctx.save();
-    ctx.rotate(phi);
-    ctx.globalAlpha = a < 0 || a === i ? 1 : 0.17;
+      rows = D.filter(row => row[0] === i && row[1] >= 0).sort((x,y) => x[1]-y[1]);
+    ink.save();
+    ink.rotate(phi);
+    ink.globalAlpha = a < 0 || a === i ? 1 : 0.17;
     let u = -step / 2 + 0.02;
     K.forEach((_, k) => {
       let angle =
@@ -203,9 +214,9 @@ function polar(w, h) {
       let q = (j + 0.5) / 150,
         k = rows[Math.floor(q * rows.length)][1],
         ang = (q - 0.5) * (step - 0.05);
-      ctx.beginPath();
-      ctx.moveTo(0.255 * Math.cos(ang), 0.255 * Math.sin(ang));
-      ctx.bezierCurveTo(
+      ink.beginPath();
+      ink.moveTo(0.255 * Math.cos(ang), 0.255 * Math.sin(ang));
+      ink.bezierCurveTo(
         0.37,
         ang * 1.14,
         0.61,
@@ -213,76 +224,56 @@ function polar(w, h) {
         0.77 * Math.cos(ang * 0.64),
         ang * 0.51,
       );
-      ctx.bezierCurveTo(0.68, -ang * 0.18, 0.5, -ang * 0.41, 0.255, ang * 0.19);
-      ctx.lineWidth = 0.0027;
-      ctx.strokeStyle = C[k] + (b < 0 || b === k ? "85" : "09");
-      ctx.stroke();
+      ink.bezierCurveTo(0.68, -ang * 0.18, 0.5, -ang * 0.41, 0.255, ang * 0.19);
+      ink.lineWidth = 0.0027;
+      ink.strokeStyle = C[k] + (b < 0 || b === k ? "85" : "09");
+      ink.stroke();
     }
     for (let s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(0.24, 0);
-      ctx.bezierCurveTo(0.46, 0.32 * s, 0.66, 0.23 * s, 0.785, 0);
-      ctx.strokeStyle = "#f4d19cb0";
-      ctx.lineWidth = 0.003;
-      ctx.stroke();
+      ink.beginPath();
+      ink.moveTo(0.24, 0);
+      ink.bezierCurveTo(0.46, 0.32 * s, 0.66, 0.23 * s, 0.785, 0);
+      ink.strokeStyle = "#f4d19cb0";
+      ink.lineWidth = 0.003;
+      ink.stroke();
     }
+    ink.restore();
+  });
+  ink.restore();
+  paintFlower = () => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotationAngle);
+    ctx.drawImage(cache, -x, -y, w, h);
     ctx.restore();
-    if (a < 0 || a === i)
-      tracks.push((t) => {
-        let p = (t * 0.16 + i * 0.37) % 1,
-          l = 0.28 + p * 0.49,
-          angle = phi + 0.15 * Math.sin(p * Math.PI * 2);
-        dot(
-          x + r * l * Math.cos(angle),
-          y + r * l * Math.sin(angle),
-          "#fff1bf",
-          1.4,
-        );
-      });
-  });
-  ctx.restore();
-  ctx.fillStyle = "#f5d6a1";
-  ctx.textAlign = "center";
-  ctx.font = Math.round(r * 0.14) + "px Georgia";
-  ctx.fillText(count(sel.length), x, y + 3);
-  ctx.font = "12px sans-serif";
-  ctx.fillText("件 藏 品", x, y + 20);
-  tracks.push((t) => {
-    for (let i = 0; i < 6; i++) {
-      let p = (i * tau) / 6 + t * 0.145;
-      dot(
-        x + r * 0.95 * Math.cos(p),
-        y + r * 0.95 * Math.sin(p),
-        "#ffe0a8",
-        1.7,
-      );
+    ctx.fillStyle = "#f5d6a1";
+    ctx.textAlign = "center";
+    ctx.font = Math.max(13, Math.round(r * 0.14)) + "px Georgia";
+    ctx.fillText(count(sel.length), x, y + 3);
+    if (r > 92) {
+      ctx.font = "12px sans-serif";
+      ctx.fillText("件 藏 品", x, y + 20);
     }
-  });
+  };
+  paintFlower();
   probe = (px, py) => {
-    let l = Math.hypot(px - x, py - y);
-    if (l < 0.25 * r || l > r) return;
-    let i =
-      Math.floor(
-        (Math.atan2(py - y, px - x) + tau + Math.PI / 2 + step / 2) / step,
-      ) % 8;
-    return [
-      M[i] +
-        " · " +
-        count(D.filter((v) => v[0] === i && (b < 0 || b === v[1])).length) +
-        " 件",
-      i,
-    ];
+    const distance = Math.hypot(px-x, py-y);
+    if (distance < 0.25*r || distance > r) return;
+    const local = Math.atan2(py-y, px-x) - rotationAngle + Math.PI/2 + step/2;
+    const i = Math.floor(((local % tau + tau) % tau) / step);
+    return [M[i] + " · " + count(D.filter(v => v[0] === i && (b < 0 || b === v[1])).length) + " 件", i];
   };
 }
 function river(w, h) {
   let left = w < 510 ? 9 : Math.min(120, w * 0.17),
     width = w - 2 * left,
     cy = h * 0.49,
-    rows = Array.from({ length: 29 }, () => K.map(() => 0)),
+    rows = Array.from({ length: 29 }, () => Array(K.length + 1).fill(0)),
     n = 0;
   sel.forEach((v) => {
     if (v[6] != null) {
-      rows[Math.floor((v[6] + 3600) / 200)][v[1]]++;
+      rows[Math.floor((v[6] + 3600) / 200)][v[1] < 0 ? K.length : v[1]]++;
       n++;
     }
   });
@@ -314,8 +305,9 @@ function river(w, h) {
     w / 2,
     18,
   );
-  K.forEach((_, k) => {
-    ctx.fillStyle = C[k] + "ac";
+  [...K, null].forEach((_, k) => {
+    const color = C[k] ?? "#76838c";
+    ctx.fillStyle = color + "ac";
     ctx.beginPath();
     for (let i = 0; i <= 560; i++)
       ctx.lineTo(left + (i * dx) / 20, point(i / 20, k));
@@ -333,7 +325,7 @@ function river(w, h) {
         if (diff < 0.2) ctx.moveTo(left + p * dx, v);
         else ctx.lineTo(left + p * dx, v + diff * q);
       }
-      ctx.strokeStyle = C[k] + "85";
+      ctx.strokeStyle = color + "85";
       ctx.lineWidth = 0.65;
       ctx.stroke();
       tracks.push((t) => {
@@ -356,7 +348,7 @@ function river(w, h) {
         " 年 · " +
         sums[i] +
         " 件" +
-        rows[i].map((v, k) => (v ? "\n" + K[k] + "　" + v : "")).join(""),
+        rows[i].map((v, k) => (v ? "\n" + (K[k] ?? "仅计年代") + "　" + v : "")).join(""),
     ];
   };
 }
@@ -383,6 +375,7 @@ cv.onpointerleave = () => ($("hint").hidden = true);
 function draw() {
   $("chart").dataset.mode = mode;
   tracks = [];
+  paintFlower = null;
   probe = null;
   $("hint").hidden = true;
 
@@ -397,7 +390,7 @@ function draw() {
   cv.width = w * d;
   cv.height = h * d;
   ctx.scale(d, d);
-  let y = (i, j) => 26 + (i * (h - 52)) / (j ? 6 : 7),
+  let y = (i, j) => 26 + (i * (h - 52)) / ((j ? K : M).length - 1),
     val = (j, i) =>
       D.filter((r) => r[j] == i && ((j ? a : b) < 0 || r[1 - j] == (j ? a : b)))
         .length;
@@ -411,18 +404,25 @@ function draw() {
     el.lastChild.textContent = count(val(j, i));
   });
   sel = D.filter((r) => (a < 0 || r[0] == a) && (b < 0 || r[1] == b));
+  const scope = $("materialScope");
+  if (scope) {
+    const grouped = sel.filter(r => r[1] >= 0).length;
+    scope.textContent = mode === 2
+      ? "按起始年统计 · 灰色仅计年代，不作材质归类"
+      : count(grouped) + " 件有材质分组" + (grouped < sel.length ? " · 另 " + count(sel.length-grouped) + " 件仅计馆藏" : "");
+  }
   $("summary").innerHTML =
     (M[a] || "全部馆藏") +
-    " × " +
-    (K[b] || "全部材质") +
+    (b < 0 ? "" : " × " + K[b]) +
     "　<strong>" +
     count(sel.length) +
     "</strong> 件";
   if (mode === 0) return polar(w, h);
   if (mode === 2) return river(w, h);
+  const linked = D.filter(r => r[1] >= 0);
   let idx = [M.map(() => 0), K.map(() => 0)],
     size = [M, K].map((arr, j) =>
-      arr.map((_, i) => D.filter((r) => r[j] == i).length),
+      arr.map((_, i) => linked.filter((r) => r[j] == i).length),
     );
   function span(j, i) {
     return Math.min(43, Math.sqrt(size[j][i]) * 0.85 + 1);
@@ -430,7 +430,7 @@ function draw() {
   function pos(i, j) {
     return y(i, j) + ((idx[j][i]++ + 0.5) / size[j][i] - 0.5) * span(j, i);
   }
-  let paths = D.map(([i, k], t) => [pos(i, 0), pos(k, 1), i, k, t]).sort(
+  let paths = linked.map(([i, k], t) => [pos(i, 0), pos(k, 1), i, k, t]).sort(
     (p, q) => +selMatch(p) - +selMatch(q),
   );
   function selMatch([x, z, i, k]) {
@@ -504,7 +504,7 @@ function play() {
   ac.resume();
   K.forEach((_, k) => {
     let len = sel.filter((x) => x[1] === k).length;
-    if (!len) return;
+    if (!len || k >= 7) return;
     let o = ac.createOscillator(),
       g = ac.createGain(),
       t = ac.currentTime + 0.23 * k;

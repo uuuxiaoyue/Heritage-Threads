@@ -246,7 +246,8 @@ onUnmounted(()=>{
 .inner{stroke:#e3c38d;stroke-width:.65}
 .veins path{stroke:#d4b781;stroke-width:.55;opacity:.77}
 .petal.live{pointer-events:visiblePainted;cursor:pointer}
-.petal:is(:hover,:focus-visible){outline:none;color:color-mix(in srgb,var(--tone) 54%,#29332e)}
+.petal{outline:none;-webkit-tap-highlight-color:transparent}
+.petal:is(:hover,:focus-visible){color:color-mix(in srgb,var(--tone) 54%,#29332e)}
 .petal:is(:hover,:focus-visible) .gold{stroke:#ffe4a9;stroke-width:1.65}
 .inscription{fill:#fff2d4;font-size:14px;text-anchor:middle;pointer-events:none;text-shadow:0 1px 3px #131e1c}
 .inscription .number{font:16px Georgia}

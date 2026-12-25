@@ -66,3 +66,33 @@ test("responsive petals keep counts and distinct angular slots",()=>{
     }
   }
 });
+
+import {sectors} from "../src/pages/overview/veins.js";
+
+test("稀有材质也有丝线，零件数与未分组不占弧长，端点始终在对应弧内",()=>{
+  const rows=[...Array.from({length:500},()=>[0,0]),[0,4],[1,-1],[2,6]];
+  const parts=sectors(rows);
+  assert.deepEqual(parts[0].map(x=>x.k),[0,4]);
+  assert.equal(parts[1].length,0);
+  assert.equal(parts[0][0].hi,parts[0][1].lo);
+  assert.ok(Math.abs((parts[0][1].hi-parts[0][1].lo)/(Math.PI/4-.04)-1/501)<1e-10);
+  for(const {lo,hi,tips} of parts.flat()){
+    assert.ok(tips.length);
+    assert.ok(tips.every(a=>a>lo && a<hi));
+  }
+});
+
+test("首次绽放与打断后的快速切换使用不同节奏",()=>{
+  const m=new FlowerMotion();
+  m.choose(0);
+  for(let i=0;i<100;i++)m.tick(16,true,false,false);
+  assert.equal(m.phase,"expanded");
+  m.choose(3);
+  for(let i=0;i<12;i++)m.tick(16,true,false,false);
+  const angle=m.rotationAngle;
+  m.choose(6);
+  assert.equal(m.rotationAngle,angle);
+  for(let i=0;i<48;i++)m.tick(16,true,false,false);
+  assert.equal(m.phase,"expanded");
+  assert.equal(m.open,6);
+});

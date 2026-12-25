@@ -56,6 +56,7 @@ async function initialize() {
       overviewData,
       onMaterials: data => { buckets.value = data; },
       onOrbit: (mode, play) => { orbitVisible.value = mode === 0; running.value = play; },
+      toggleMaterial: i => orbit.value?.toggle(i),
       resetOrbit: () => orbit.value?.reset(),
       view: Number(route.query.view) || 0,
       object: typeof route.query.object === "string" ? route.query.object : undefined,
@@ -105,7 +106,7 @@ onUnmounted(() => { mounted = false; controller?.dispose(); });
             <canvas></canvas><canvas id="motion"></canvas><div hidden id="hint" aria-live="polite"></div>
             <div class="moon-title" aria-hidden="true">千年流转<i>观时</i></div>
             <button type="button" id="redrawScroll">↻　重绘</button>
-            <MaterialOrbit v-if="orbitVisible && buckets.length" ref="orbit" :buckets="buckets" :running="running" @rotate="controller?.setRotation($event)" @pick="controller?.pickMaterial($event)" />
+            <MaterialOrbit v-if="orbitVisible && buckets.length" ref="orbit" :buckets="buckets" :material="filter.material" :running="running" @rotate="controller?.setRotation($event)" @pick="controller?.pickMaterial($event)" />
           </div>
           <div class="summary">
             <div id="summary"></div>

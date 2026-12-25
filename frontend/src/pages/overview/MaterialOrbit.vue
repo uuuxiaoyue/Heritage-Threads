@@ -3,7 +3,7 @@ import {computed, onMounted, onUnmounted, ref, shallowReactive, watch, useId} fr
 import {FlowerMotion, shortest, orbitRadius, crownLayout, petalsFor, ease, clamp01,
   type Bucket, type Term} from "./orbit";
 
-const props=defineProps<{buckets:Bucket[],running:boolean}>();
+const props=defineProps<{buckets:Bucket[],running:boolean,material:number}>();
 const emit=defineEmits<{rotate:[angle:number];pick:[index:number]}>();
 const id="corolla-"+useId();
 const root=ref<HTMLElement>();
@@ -41,6 +41,8 @@ const layers=computed(()=>petals.value.map(p=>{
 }));
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 let observer:ResizeObserver;
+let repaintUntil=0;
+watch(()=>props.material,()=>{repaintUntil=performance.now()+1750});
 let focused=false,last=0,frame=0;
 let drag:{id:number;x:number;y:number;start:number;time:number;target:Element;moved:boolean}|null=null;
 function paint(){
@@ -53,7 +55,7 @@ function tick(now:number){
   last=now;
   const before=motion.rotationAngle;
   if(!document.hidden && !drag) motion.tick(dt,props.running,focused,reduced.matches);
-  if(before!==motion.rotationAngle)paint();
+  if(before!==motion.rotationAngle || (!reduced.matches && (now<repaintUntil || (props.material>=0 && props.running)))) paint();
   frame=requestAnimationFrame(tick);
 }
 function release(){
@@ -70,7 +72,7 @@ function close(){
 function reset(){
   release();clearInfo();motion.reset();paint();
 }
-defineExpose({reset});
+defineExpose({reset,toggle});
 function toggle(i:number){
   release();clearInfo();motion.choose(i);
   emit("pick",motion.phase==="folding" ? (motion.pending?.index ?? -1) : motion.selected);
@@ -108,6 +110,7 @@ function up(e:PointerEvent,i:number){
   else close();
 }
 function outside(e:PointerEvent){
+  if((e.target as Element).closest('#chart[data-mode="0"] .node.right'))return;
   if(!root.value?.contains(e.target as Node))close();
 }
 function key(e:KeyboardEvent){

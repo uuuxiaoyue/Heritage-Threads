@@ -53,7 +53,9 @@ export const clamp01 = value => Math.max(0,Math.min(1,value));
 export const ease = t => t*t*(3-2*t);
 
 // A single, reversible timeline. During folding only the latest intent survives.
+export const timing={first:665,short:345,fold:90,bloom:370}
 export class FlowerMotion {
+  quick=false;
   phase = "idle";
   rotationAngle = 0;
   velocity = 0;
@@ -72,6 +74,8 @@ export class FlowerMotion {
     this.request(index === target ? -1 : index, 0);
   }
   request(index,page) {
+    this.quick=index>=0 && this.selected>=0 && index!==this.selected;
+    this.foldTime=this.open>=0 && this.quick ? timing.fold*this.growth/930 : 0;
     this.velocity = 0;
     if (this.open >= 0) {
       this.pending = {index,page};
@@ -113,16 +117,18 @@ export class FlowerMotion {
       this.rotationAngle = shortest(this.rotationAngle + ms*this.velocity);
     } else if(this.phase === "aligning") {
       this.elapsed += ms;
-      this.rotationAngle = this.from + this.delta * ease(reduced ? 1 : clamp01(this.elapsed/580));
-      if(reduced || this.elapsed >= 665) {
+      this.rotationAngle = this.from + this.delta * ease(reduced ? 1 : clamp01(this.elapsed/(this.quick?timing.short-this.foldTime:580)));
+      const delay=this.quick?timing.short-this.foldTime:timing.first;
+      if(reduced || this.elapsed >= delay) {
+        this.growth=reduced?930:Math.min(930,(this.elapsed-delay)*(this.quick?930/timing.bloom:1));
         this.open = this.selected;
-        this.phase = "blooming";
+        this.phase = this.growth>=930?"expanded":"blooming";
       }
     } else if(this.phase === "blooming") {
-      this.growth = reduced ? 930 : Math.min(930,this.growth+ms);
+      this.growth = reduced ? 930 : Math.min(930,this.growth+ms*(this.quick?930/timing.bloom:1));
       if(this.growth >= 930) this.phase="expanded";
     } else if(this.phase === "folding") {
-      this.growth = reduced ? 0 : Math.max(0,this.growth-ms*1.65);
+      this.growth = reduced ? 0 : Math.max(0,this.growth-ms*(this.quick?930/timing.fold:1.65));
       if(this.growth===0) {
         const {index,page}=this.pending;
         if(index===this.open) {

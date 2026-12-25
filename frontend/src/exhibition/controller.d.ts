@@ -4,6 +4,7 @@ export interface ExhibitionOptions {
   onFilter?: (museum:number, material:number, era:number) => void;
   onOrbit?: (mode: number, running: boolean) => void;
   onMaterials?: (buckets: import("../pages/overview/orbit").Bucket[]) => void;
+  toggleMaterial?: (index:number) => void;
   resetOrbit?: () => void;
   overviewData?: typeof import("../pages/overview/data").overviewData;
   view: number;

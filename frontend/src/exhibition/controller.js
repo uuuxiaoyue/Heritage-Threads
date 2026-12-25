@@ -2,6 +2,7 @@
 import { createOctet } from "../pages/overview/octet/index.js";
 import { periodIndex, period, createScroll, landscapePalette, scrollCursor } from "../pages/overview/landscape.js";
 import { groups as overviewGroups, overviewRows } from "../pages/overview/rows.js";
+import { createVeins, sectors, muted, drawUnderlay } from "../pages/overview/veins.js";
 import { orbitRadius, splitMaterials, palette } from "../pages/overview/orbit.js";
 import { materialCounts } from "../pages/overview/material.ts";
 import { images } from "../resources/images.ts";
@@ -956,7 +957,11 @@ function setRotation(radians) {
   rotationAngle = radians;
   if (mode === 0) paintFlower?.();
 }
+const veins=createVeins();
 function polar(w, h) {
+  const parts=sectors(D);
+  const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  veins.choose(b,reduced);
   const cache = document.createElement("canvas");
   cache.width = cv.width;
   cache.height = cv.height;
@@ -966,6 +971,7 @@ function polar(w, h) {
     y = h / 2,
     r = orbitRadius(w,h) - 42,
     step = tau / 8;
+  function embroidery(dim) {
   ink.save();
   ink.translate(x, y);
   ink.scale(r, r);
@@ -1003,14 +1009,12 @@ function polar(w, h) {
     ink.save();
     ink.rotate(phi);
     ink.globalAlpha = a < 0 || a === i ? 1 : 0.17;
-    let u = -step / 2 + 0.02;
-    K.forEach((_, k) => {
-      let angle =
-        ((step - 0.04) * rows.filter((row) => row[1] === k).length) / Math.max(1, rows.length);
-      if (angle)
-        ring(0.802, b < 0 || b === k ? C[k] : "#29343d", 0.023, u, u + angle);
-      u += angle;
-    });
+    for (const {k,lo,hi} of parts[i]) {
+      ring(.802,dim ? muted(C[k]) : C[k],.023,lo,hi);
+    }
+    if(dim) {
+      drawUnderlay(ink,parts[i],C);
+    } else if(rows.length)
     for (let j = 0; j < (rows.length ? 150 : 0); j++) {
       let q = (j + 0.5) / 150,
         k = rows[Math.floor(q * rows.length)][1],
@@ -1027,26 +1031,44 @@ function polar(w, h) {
       );
       ink.bezierCurveTo(0.68, -ang * 0.18, 0.5, -ang * 0.41, 0.255, ang * 0.19);
       ink.lineWidth = 0.0027;
-      ink.strokeStyle = C[k] + (b < 0 || b === k ? "85" : "09");
+      ink.strokeStyle = C[k] + "85";
       ink.stroke();
     }
     for (let s of [-1, 1]) {
       ink.beginPath();
       ink.moveTo(0.24, 0);
       ink.bezierCurveTo(0.46, 0.32 * s, 0.66, 0.23 * s, 0.785, 0);
-      ink.strokeStyle = "#f4d19cb0";
+      ink.strokeStyle = dim ? "#836b47" : "#f4d19cb0";
       ink.lineWidth = 0.003;
       ink.stroke();
     }
     ink.restore();
   });
   ink.restore();
+  }
+  embroidery(false);
+  const original=document.createElement("canvas");
+  original.width=cache.width; original.height=cache.height;
+  original.getContext("2d").drawImage(cache,0,0);
+  ink.clearRect(0,0,w,h);
+  embroidery(true);
   paintFlower = () => {
     ctx.clearRect(0, 0, w, h);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rotationAngle);
-    ctx.drawImage(cache, -x, -y, w, h);
+    const amount=veins.update(performance.now(),run && !reduced);
+    if(amount<1){
+      ctx.globalAlpha=1-amount;
+      ctx.drawImage(original,-x,-y,w,h);
+    }
+    if(amount>0){
+      ctx.globalAlpha=amount;
+      ctx.drawImage(cache,-x,-y,w,h);
+      ctx.globalAlpha=1;
+      ctx.scale(r,r);
+      veins.draw(ctx,parts,C,a);
+    }
     ctx.restore();
     ctx.fillStyle = "#f5d6a1";
     ctx.textAlign = "center";
@@ -1304,7 +1326,7 @@ function start(rows) {
     const el = document.createElement("button");
     el.className = j ? "node right" : "node";
     el.innerHTML = str + (j ? '<span class="bar" style="background:'+C[i]+'"></span>' : '') + "<i></i>";
-    el.onclick = () => { if(mode===1) return octet.choose(j,i); if(j) b = b === i ? -1 : i; else a = a === i ? -1 : i; draw(); };
+    el.onclick = () => { if(mode===1) return octet.choose(j,i); if(mode===0 && j && options.toggleMaterial) return options.toggleMaterial(i); if(j) b = b === i ? -1 : i; else a = a === i ? -1 : i; draw(); };
     $("chart").append(el); buttons.push([el,j,i]);
   }));
   const selected = items.findIndex(x => String(x.id) === String(options.object));

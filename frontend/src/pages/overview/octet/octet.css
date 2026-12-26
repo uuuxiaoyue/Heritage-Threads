@@ -1,0 +1,31 @@
+.exhibit #chart[data-mode="1"] {
+  height:auto;
+  aspect-ratio:1560/800;
+  background:#161d20;
+  container-type:inline-size;
+}
+.exhibit #chart[data-mode="1"] .node {
+  left:1.8%;
+  width:11.5%;
+  height:7%;
+  padding-right:1.05%;
+  color:#30271e;
+  font:600 1.42cqw/1.1 SimSun,serif;
+  text-align:center;
+  opacity:1;
+  transition:color .2s;
+}
+.exhibit #chart[data-mode="1"] .node.right {left:auto;right:1.8%;padding:0 0 0 1.05%}
+.exhibit #chart[data-mode="1"] .node i {font:1.29cqw/1.1 Georgia,serif;color:inherit;margin-top:.2cqw}
+.exhibit #chart[data-mode="1"] .node[data-lit="true"] {color:#fff3d6}
+.exhibit #chart[data-mode="1"] .bar {display:none}
+.exhibit #chart[data-mode="1"] .node:focus-visible {outline:2px solid #dba55f}
+@media(max-width:960px) {
+  .exhibit #chart[data-mode="1"] {aspect-ratio:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-top:52%}
+  .exhibit #chart[data-mode="1"] canvas {height:auto;aspect-ratio:1560/800}
+  .exhibit #chart[data-mode="1"] .node,
+  .exhibit #chart[data-mode="1"] .node.right {position:static;width:auto;height:48px;padding:0;font-size:13px;background:#d7c9ae}
+  .exhibit #chart[data-mode="1"] .node.right {background:#aabbb1}
+  .exhibit #chart[data-mode="1"] .node[data-lit="true"] {background:#993f31}
+  .exhibit #chart[data-mode="1"] .node i {font-size:11px}
+}

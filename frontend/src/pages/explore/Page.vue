@@ -21,7 +21,8 @@ import DateRange from "./DateRange.vue";
 import TimeAxis from "./TimeAxis.vue";
 import {
   attributeCounts, attributes, available, dateKind, dateLabels, emptyAttributes, formatYears,
-  intersects, matchesAttributes, views, years, type AttributeCriteria, type AttributeDimension, type Dimension, type Years,
+  intersects, isLowConfidence, lowConfidenceLabel, matchesAttributes, views, years,
+  type AttributeCriteria, type AttributeDimension, type Dimension, type Years,
 } from "./dimensions";
 import { categoryScene, materialScene, missingScene, suggestedTimeLanes, timelineDomain, timeScene, type DimensionScene } from "./view-layouts";
 import { fitLabel, overviewTermColor, type Job } from "./full-layout";
@@ -140,7 +141,7 @@ function swatches(item: Artifact) {
   }
 }
 const dateCounts = computed(() => {
-  const mapped = { interval: 0, approximate: 0, review: 0, unknown: 0 };
+  const mapped = { interval: 0, approximate: 0, review: 0, lowConfidence: 0, unknown: 0 };
   for (const r of visible.value) mapped[dateKind(r)]++;
   return mapped;
 });
@@ -784,6 +785,8 @@ onUnmounted(() => { switchId++; cancelReorder(); request?.abort(); worker?.termi
             <p v-else>图像暂不可用</p>
           </div>
           <p class="object-status">{{ pictureLabels[currentPicture?.state ?? "unknown"] }} · {{ selected.row.博物馆 }}</p>
+          <p v-if="isLowConfidence(selected, '材质')" class="object-status outside-selection">材质 · {{ lowConfidenceLabel }}</p>
+          <p v-if="dimension !== 'time' && isLowConfidence(selected, '年代')" class="object-status outside-selection">年代 · {{ lowConfidenceLabel }}</p>
           <dl v-if="dimension !== 'motif'" class="dimension-detail">
             <template v-if="attrView">
               <dt>规范{{ attributeNames[attrView] }}</dt>
@@ -796,7 +799,11 @@ onUnmounted(() => { switchId++; cancelReorder(); request?.abort(); worker?.termi
             <template v-else>
               <dt>清洗区间</dt><dd>{{ years(selected) ? formatYears(years(selected)!) : "年代未知" }}</dd>
               <dt>年代原文</dt><dd>{{ selected.row.年代原文 || "未记录" }}</dd>
-              <dt>依据与状态</dt><dd>{{ selected.row.年代依据 || "未记录" }} · {{ dateLabels[dateKind(selected)].name }}</dd>
+              <dt>依据与状态</dt>
+              <dd :class="{ 'low-confidence': dateKind(selected) === 'lowConfidence' }">
+                <template v-if="dateKind(selected) !== 'lowConfidence' || selected.row.年代依据 !== 'AI推断'">{{ selected.row.年代依据 || "未记录" }} · </template>
+                {{ dateLabels[dateKind(selected)].name }}
+              </dd>
             </template>
           </dl>
           <p v-if="selected.terms.length > 1" class="object-combination">{{ selected.terms.length }} 个纹样词 · {{ selected.families.length }} 个家族</p>

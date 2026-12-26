@@ -10,12 +10,13 @@ const hook = registerHooks({
   },
 });
 const { adaptSamples } = await import("../src/pages/explore/records.ts");
-const { attributes, available, dateKind, formatYear, intersects, matchesAttributes, midpoint, parseYear, years } =
+const { attributes, available, dateKind, formatYear, intersects, isLowConfidence, matchesAttributes, midpoint, parseYear, years } =
   await import("../src/pages/explore/dimensions.ts");
 const { materialScene, categoryScene, missingScene, timeScene, timeX, timelineDomain, timeStep } =
   await import("../src/pages/explore/view-layouts.ts");
 hook.deregister();
-const items = adaptSamples(JSON.parse(readFileSync(new URL("../../data/sample/data.json", import.meta.url), "utf8")));
+const sample = JSON.parse(readFileSync(new URL("../../data/sample/data.json", import.meta.url), "utf8"));
+const items = adaptSamples(sample);
 const select = (dim, exists) => items.filter(r => available(r, dim) === exists);
 const identity = rows => rows.map(r => r.id).sort();
 
@@ -35,9 +36,15 @@ function verifyScene(scene, expected) {
   }
 }
 test("four dimension scopes partition the released sample without losing identity", () => {
-  for (const [d,n] of [["motif",80],["material",51],["time",94],["category",46]]) {
+  const hasValue = {
+    motif: row => row.纹样.length > 0,
+    material: row => row.材质.length > 0,
+    category: row => row.分类.length > 0,
+    time: row => Number.isInteger(row.起始年) && Number.isInteger(row.终止年) && row.起始年 <= row.终止年,
+  };
+  for (const [d, present] of Object.entries(hasValue)) {
     const valid = select(d,true), missing = select(d,false);
-    assert.equal(valid.length,n);
+    assert.deepEqual(identity(valid), sample.filter(present).map(r => String(r.Main_ID)).sort());
     assert.deepEqual(identity([...valid,...missing]),identity(items));
     verifyScene(missingScene(missing),missing);
   }
@@ -88,6 +95,31 @@ test("astronomical years round trip and closed intersection never puts an unknow
   assert(!intersects({start:-399,end:0},{start:1,end:1}));
   assert(!intersects(null,{start:0,end:0}));
   assert(intersects(null,null));
-  const unknown=select("time",false)[0];
+  const [unknown] = adaptSamples([{ ...sample[0], 起始年: null, 终止年: null }]);
   assert.equal(dateKind(unknown),"unknown");
+  assert(!intersects(years(unknown), { start: 0, end: 0 }));
+});
+
+test("low confidence marks only supplied fields and leaves independent candidates out of the main data", () => {
+  const [record] = adaptSamples([{
+    ...sample[0], 纹样: [], 分类: [], 材质: ["织物"], 起始年: 0, 终止年: 0, 年代依据: "描述推断",
+    AI补充: {
+      纹样AI候选_20261225: { value: ["无纹样"] },
+      分类AI候选_20261225: { value: ["服饰"] },
+      AI推断_20261225: { 年代: { confidence: "低" }, 材质: { confidence: "低" } },
+    },
+  }]);
+  assert(!available(record, "motif"));
+  assert(!available(record, "category"));
+  assert.deepEqual(record.terms, []);
+  assert.deepEqual(attributes(record, "category"), []);
+  assert.deepEqual(attributes(record, "material"), ["织物"]);
+  assert(intersects(years(record), { start: 0, end: 0 }));
+  assert.equal(dateKind(record), "lowConfidence");
+  assert(isLowConfidence(record, "材质"));
+  const [materialOnly] = adaptSamples([{
+    ...record.row, AI补充: { AI推断_20261225: { 材质: { confidence: "低" } } },
+  }]);
+  assert.equal(dateKind(materialOnly), "interval");
+  assert(!isLowConfidence(materialOnly, "年代"));
 });

@@ -221,6 +221,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .zone-label.section { height: var(--zone-height, 27px); color: #e3d3ab; letter-spacing: 0.12em; }
 .dimension-detail { display: grid; grid-template-columns: max-content 1fr; gap: 3px 7px; margin: 5px 0; color: var(--muted); font-size: 11px; }
 .dimension-detail dd { margin: 0; color: var(--color-text); overflow-wrap: anywhere; }
+.dimension-detail dd.low-confidence { color: #dfc38c; }
 .near-view .region-note, .near-view .region-leader { opacity: 0.29; }
 .explore-foot { align-items: start; }
 .explore-foot > span { padding-top: 4px; }

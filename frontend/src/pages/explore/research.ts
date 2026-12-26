@@ -6,6 +6,8 @@ export const evidenceOptions = [
   { key: "aat", name: "AAT", fields: ["AAT", "AAT中文"] },
   { key: "metadata", name: "Metadata", fields: ["Metadata", "Metadata中文"] },
   { key: "description", name: "描述", fields: ["英文描述", "中文描述"] },
+  { key: "vision", name: "视觉API", fields: ["视觉API"] },
+  { key: "descriptionInference", name: "描述推断", fields: ["描述推断"] },
 ] as const;
 export type Evidence = typeof evidenceOptions[number]["key"];
 export interface Criteria {

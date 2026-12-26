@@ -45,16 +45,35 @@ test("a term and family must match their own evidence, not evidence on another t
   assert.deepEqual([...counts.groups], [["animal", 1]]);
 });
 
+test("visual and inferred description evidence stay distinct and attached to their own terms", () => {
+  const [record] = adaptSamples([{
+    ...hairpin.row,
+    纹样: ["叶纹", "鸟纹"],
+    纹样证据字段: { 叶纹: ["视觉API"], 鸟纹: ["描述推断", "英文描述"] },
+  }]);
+  assert(matches(record, condition([leaf], ["vision"])));
+  assert(!matches(record, condition([bird], ["vision"])));
+  assert(matches(record, condition([bird], ["descriptionInference"])));
+  assert(!matches(record, condition([leaf], ["descriptionInference", "description"])));
+  assert(!matches(record, condition([leaf, bird], ["vision"], "all")));
+  assert(matches(record, condition([leaf, bird], ["vision", "descriptionInference"], "all")));
+  assert.deepEqual([...indexCounts([record], ["vision"]).groups], [["plant", 1]]);
+  assert.deepEqual([...indexCounts([record], ["descriptionInference"]).groups], [["animal", 1]]);
+  const [inferenceOnly] = adaptSamples([{ ...record.row, 纹样证据字段: { 鸟纹: ["描述推断"] } }]);
+  assert(!matches(inferenceOnly, condition([bird], ["description"])));
+});
+
 test("search resolves normalized Main_ID, name and inventory number across both scopes", () => {
   assert.equal(findArtifacts(items, "５２３８")[0].id, "5238");
   assert.ok(findArtifacts(items, "银鎏金发簪").some(r => r.id === "5238"));
   assert.equal(findArtifacts(items, "O41227")[0].id, "5238");
-  assert.ok(findArtifacts(items, "13132").some(r => r.id === "13132" && r.terms.length === 0));
+  assert.ok(findArtifacts(items, "13132").some(r => r.id === "13132"));
   assert.deepEqual(findArtifacts(items, "zzz-不存在"), []);
 });
 
 test("a strict empty selection remains empty and index denominators follow the filtered set", () => {
-  const selected = items.filter(r => matches(r, condition([{ kind: "family", value: "figure" }], ["description"], "all")));
+  const [record] = adaptSamples([{ ...hairpin.row, 纹样: ["人物纹"], 纹样证据字段: { 人物纹: ["AAT"] } }]);
+  const selected = [record].filter(r => matches(r, condition([{ kind: "family", value: "figure" }], ["description"], "all")));
   assert.deepEqual(selected, []);
   assert.equal(indexCounts(selected, []).groups.size, 0);
   assert.ok(indexCounts(items, []).groups.get("plant") > 0);

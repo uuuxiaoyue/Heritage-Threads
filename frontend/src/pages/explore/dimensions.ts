@@ -1,4 +1,4 @@
-import type { Artifact } from "./records";
+import type { Artifact, InferredField } from "./records";
 
 export const views = [
   { key: "motif", name: "观纹", known: "纹样候选", missing: "未命中" },
@@ -57,14 +57,20 @@ export function parseYear(text: string) {
 // The release notes flag two suspect spreadsheet intervals in cleaned-v1.
 const review = new Set(["4132", "3928"]);
 const patchApprox = new Set(["1012", "1383", "1384", "1402", "596", "648"]);
+export const lowConfidenceLabel = "AI 推断 · 低置信 · 待复核";
+export function isLowConfidence(r: Artifact, field: InferredField) {
+  return r.row.AI补充?.AI推断_20261225?.[field]?.confidence === "低";
+}
 export const dateLabels = {
   interval: { name: "单年或区间", color: "#a5b1c5" },
   approximate: { name: "近似区间", color: "#d0ae75" },
   review: { name: "待复核", color: "#c88875" },
+  lowConfidence: { name: lowConfidenceLabel, color: "#d6a2ca" },
   unknown: { name: "未知或无效", color: "#919a91" },
 } as const;
 export function dateKind(r: Artifact): keyof typeof dateLabels {
   if (!years(r)) return "unknown";
+  if (isLowConfidence(r, "年代")) return "lowConfidence";
   if (review.has(r.id) || /待核|待复核/.test(r.row.年代依据)) return "review";
   if (patchApprox.has(r.id) || /近似|世纪/.test(r.row.年代依据)) return "approximate";
   return "interval";

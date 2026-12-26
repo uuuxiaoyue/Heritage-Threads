@@ -1,7 +1,11 @@
 import type { AtlasRecord } from "../../data/useAtlas";
 import { byTerm, families, type FamilyKey } from "./motifs";
 
-export type SampleRow = Omit<AtlasRecord, "Main_ID"> & { Main_ID: string | number };
+export type InferredField = "年代" | "材质";
+export type SampleRow = Omit<AtlasRecord, "Main_ID"> & {
+  Main_ID: string | number;
+  AI补充?: { AI推断_20261225?: Partial<Record<InferredField, { confidence?: string }>> };
+};
 export interface Artifact {
   id: string;
   row: SampleRow;

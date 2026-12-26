@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { formatYear, formatYears, parseYear, type Years } from "./dimensions";
-const props = defineProps<{ range: Years | null }>();
-const emit = defineEmits<{ apply: [range: Years | null] }>();
+const props = defineProps<{ range: Years | null; reset: number }>();
+const emit = defineEmits<{ apply: [range: Years | null]; dirty: [dirty: boolean] }>();
 const from = ref(""), to = ref(""), error = ref("");
-watch(() => props.range, range => {
+const dirty = computed(() => from.value !== (props.range ? formatYear(props.range.start) : "") ||
+  to.value !== (props.range ? formatYear(props.range.end) : ""));
+watch(dirty, value => emit("dirty", value));
+watch([() => props.range, () => props.reset], ([range]) => {
   from.value = range ? formatYear(range.start) : "";
   to.value = range ? formatYear(range.end) : "";
   error.value = "";
@@ -27,25 +30,26 @@ function clear() {
   <section class="date-range" aria-label="跨维年代范围">
     <form @submit.prevent="apply">
       <strong>年代范围</strong>
-      <label>起年<input v-model="from" type="text" placeholder="如公元前1年" @input="error = ''"></label>
-      <label>止年<input v-model="to" type="text" placeholder="如1900" @input="error = ''"></label>
+      <input v-model="from" type="text" aria-label="起年" placeholder="起始年份" @input="error = ''">
+      <span aria-hidden="true">—</span>
+      <input v-model="to" type="text" aria-label="止年" placeholder="结束年份" @input="error = ''">
       <button type="submit">应用年代</button>
       <button type="button" :disabled="!range && !from && !to" @click="clear">清除年代</button>
     </form>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-else>{{ range ? formatYears(range) + " · 与闭合区间相交，排除未知年代" : "区间相交即可命中 · 未启用时保留未知年代" }}</p>
+    <p v-else-if="range">{{ formatYears(range) }} · 按区间相交筛选</p>
   </section>
 </template>
 <style scoped>
-.date-range { color: var(--muted); font-size: 11px; padding: 0 0 9px; }
-form { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 9px; }
-strong { color: var(--color-text); font-size: 12px; }
-label { display: flex; align-items: center; gap: 3px; }
-input, button { font: inherit; color: var(--color-text); border: 1px solid #526055; background: #222c25; padding: 3px 5px; }
-input { width: 100px; }
-button { cursor: pointer; }
-button:disabled { opacity: .45; cursor: default; }
-p { margin: 4px 0 0; }
+.date-range { color: var(--muted); font-size: 13px; }
+form { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px; }
+strong { color: var(--color-text); font-weight: 500; margin-right: 12px; }
+input, button { font: inherit; color: var(--color-text); border: 1px solid var(--line); border-radius: 5px; padding: 7px 10px; }
+input { background: var(--color-surface); width: clamp(94px, 10vw, 142px); }
+button { cursor: pointer; background: transparent; }
+button:hover:not(:disabled) { background: var(--selection); }
+button:last-child { border-color: transparent; color: var(--muted); }
+button:disabled { opacity: .55; cursor: default; }
+p { margin: 4px 0 0; font-size: 12px; }
 [role="alert"] { color: #f2b79d; }
-@media(max-width:680px) { input { width: 78px; } }
 </style>

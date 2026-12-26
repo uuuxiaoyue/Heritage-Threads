@@ -36,10 +36,11 @@ export function matches(item: Artifact, condition: Criteria) {
   return condition.mode === "all" ? condition.predicates.every(accept) : condition.predicates.some(accept);
 }
 
-export function indexCounts(items: readonly Artifact[], evidence: Criteria["evidence"]) {
+export function indexCounts(items: readonly Artifact[], evidence: Criteria["evidence"], appliedEvidence: Criteria["evidence"] = []) {
   const terms = new Map<string, number>(), groups = new Map<FamilyKey, number>();
   for (const item of items) {
-    const qualified = qualifyingTerms(item, evidence);
+    const appliedTerms = qualifyingTerms(item, appliedEvidence);
+    const qualified = evidence.length ? qualifyingTerms(item, evidence).filter(term => appliedTerms.includes(term)) : appliedTerms;
     for (const term of qualified) terms.set(term, (terms.get(term) ?? 0) + 1);
     for (const f of families) {
       if (qualified.some(term => f.terms.some(t => t === term))) groups.set(f.key, (groups.get(f.key) ?? 0) + 1);

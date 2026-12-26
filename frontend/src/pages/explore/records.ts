@@ -44,6 +44,7 @@ export function summarize(items: readonly Artifact[]) {
   return { terms, groups, combinations };
 }
 
-export function objectName(item: Artifact) {
-  return item.row.名称 && item.row.名称 !== "未知" ? item.row.名称 : `名称未知 · ${item.id}`;
+export function objectName(item: Artifact, catalogName?: string | null) {
+  return [item.row.名称, catalogName].map(name => name?.trim()).find(name =>
+    name && !/^(未知|名称未知|未命名|未命名藏品|未记录|[-—]+)$/.test(name)) ?? "未命名藏品";
 }

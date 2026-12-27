@@ -8,7 +8,7 @@ import CandidatePictures from "../../components/CandidatePictures.vue";
 const scope = ref<CollectionScope>(defaultScope);
 const q = ref(""), museum = ref(""), motif = ref(""), offset = ref(0), size = 48;
 const items = ref<CollectionItem[]>([]), total = ref(0), loading = ref(false), error = ref("");
-const facets = ref<CollectionFacets>({ museums: [], motifs: [] });
+const facets = ref<CollectionFacets>({ museums: [], motifs: [], evidenceSources: { AAT: 0, Metadata: 0, 描述: 0, 描述推断: 0, 视觉API: 0 } });
 const layout = ref<"motif" | "place" | "time">("motif");
 const selected = ref<CollectionItem | null>(null);
 const detail = ref<HTMLDialogElement | null>(null);

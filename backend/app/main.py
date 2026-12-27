@@ -4,10 +4,11 @@ from pathlib import Path
 import sqlite3
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from collections import Counter
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
@@ -60,6 +61,48 @@ class Detail(Summary):
     excel_row: int | None
     raw: dict[str, str | int | float | None]
     images: list[Picture]
+
+
+EvidenceGroup = Literal["AAT", "Metadata", "描述", "描述推断", "视觉API"]
+EVIDENCE_GROUPS: dict[str, tuple[str, ...]] = {
+    "AAT": ("AAT", "AAT中文"),
+    "Metadata": ("Metadata", "Metadata中文"),
+    "描述": ("英文描述", "中文描述"),
+    "描述推断": ("描述推断",),
+    "视觉API": ("视觉API",),
+}
+
+
+class CountItem(BaseModel):
+    value: str
+    count: int
+
+
+class CollectionFacets(BaseModel):
+    museums: list[str]
+    motifs: list[str]
+    evidenceSources: dict[str, int]
+
+
+class DateCoverage(BaseModel):
+    withRange: int
+    unknown: int
+    startMin: int | None = None
+    startMax: int | None = None
+    endMin: int | None = None
+    endMax: int | None = None
+    basis: dict[str, int]
+
+
+class CollectionStats(BaseModel):
+    total: int
+    museums: list[CountItem]
+    categories: list[CountItem]
+    materials: list[CountItem]
+    techniques: list[CountItem]
+    motifs: list[CountItem]
+    evidenceSources: list[CountItem]
+    dates: DateCoverage
 
 
 def image_path(key, kind):
@@ -169,14 +212,8 @@ def cleaned():
             "SELECT record_json FROM cleaned_objects ORDER BY main_id")]
 
 
-@app.get(API+"/collection")
-def collection(offset: int = 0, limit: int = 60, q: str = "", museum: str = "",
-               motif: str = "", start: int | None = None, end: int | None = None,
-               scope: Literal["full", "sample"] = "full",
-               order: Literal["id", "motif", "place", "time"] = "id"):
-    """Paginated full collection. Candidate images remain explicitly provisional."""
-    if offset < 0 or not 1 <= limit <= 200 or (start is not None and end is not None and start > end):
-        raise HTTPException(422, "分页或年代范围无效")
+def collection_conditions(scope, q, museum, motif, evidence, start, end):
+    """Shared filters for /collection and /collection/stats (multi-evidence is OR)."""
     conditions, args = [], []
     if scope == "sample":
         try:
@@ -195,12 +232,39 @@ def collection(offset: int = 0, limit: int = 60, q: str = "", museum: str = "",
     if motif:
         conditions.append("EXISTS (SELECT 1 FROM json_each(c.record_json,'$.纹样') WHERE value=?)")
         args.append(motif)
+    if evidence:
+        wanted = []
+        for group in evidence:
+            for raw in EVIDENCE_GROUPS[group]:
+                if raw not in wanted:
+                    wanted.append(raw)
+        marks = ",".join("?" for _ in wanted)
+        conditions.append("EXISTS (SELECT 1 FROM json_each(c.record_json,'$.纹样证据字段') ev, json_each(ev.value) src WHERE src.value IN ("+marks+"))")
+        args.extend(wanted)
     if start is not None:
         conditions.append("json_extract(c.record_json,'$.终止年')>=?")
         args.append(start)
     if end is not None:
         conditions.append("json_extract(c.record_json,'$.起始年')<=?")
         args.append(end)
+    return conditions, args
+
+
+def evidence_groups(record):
+    labels = {x for arr in (record.get("纹样证据字段") or {}).values() for x in arr}
+    return [group for group, raws in EVIDENCE_GROUPS.items() if labels.intersection(raws)]
+
+
+@app.get(API+"/collection")
+def collection(offset: int = 0, limit: int = 60, q: str = "", museum: str = "",
+               motif: str = "", evidence: list[EvidenceGroup] | None = Query(default=None),
+               start: int | None = None, end: int | None = None,
+               scope: Literal["full", "sample"] = "full",
+               order: Literal["id", "motif", "place", "time"] = "id"):
+    """Paginated full collection. Candidate images remain explicitly provisional."""
+    if offset < 0 or not 1 <= limit <= 200 or (start is not None and end is not None and start > end):
+        raise HTTPException(422, "分页或年代范围无效")
+    conditions, args = collection_conditions(scope, q, museum, motif, evidence, start, end)
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
     sort = {
         "id": "",
@@ -226,13 +290,61 @@ def collection(offset: int = 0, limit: int = 60, q: str = "", museum: str = "",
 
 
 @app.get(API+"/collection/facets")
-def collection_facets():
+def collection_facets() -> CollectionFacets:
     with database() as db:
         museums = [r[0] for r in db.execute("""SELECT DISTINCT json_extract(record_json,'$.博物馆') AS value
-            FROM cleaned_objects WHERE value IS NOT NULL AND value != '' ORDER BY value""")]
+             FROM cleaned_objects WHERE value IS NOT NULL AND value != '' ORDER BY value""")]
         motifs = [r[0] for r in db.execute("""SELECT DISTINCT j.value FROM cleaned_objects c,
-            json_each(c.record_json,'$.纹样') j WHERE j.value IS NOT NULL ORDER BY j.value""")]
-    return {"museums": museums, "motifs": motifs}
+             json_each(c.record_json,'$.纹样') j WHERE j.value IS NOT NULL ORDER BY j.value""")]
+        records = [json.loads(r[0]) for r in db.execute("SELECT record_json FROM cleaned_objects")]
+    sources = Counter(g for r in records for g in evidence_groups(r))
+    return {"museums": museums, "motifs": motifs,
+            "evidenceSources": {g: sources.get(g, 0) for g in EVIDENCE_GROUPS}}
+
+
+@app.get(API+"/collection/stats", response_model=CollectionStats)
+def collection_stats(q: str = "", museum: str = "", motif: str = "",
+                     evidence: list[EvidenceGroup] | None = Query(default=None),
+                     start: int | None = None, end: int | None = None,
+                     scope: Literal["full", "sample"] = "full"):
+    """Public aggregate counts over the same filters as /collection.
+
+    Multi-label fields count each Main_ID at most once per value. Evidence filters
+    are OR within this dimension (e.g. evidence=AAT&evidence=描述 means either).
+    """
+    if start is not None and end is not None and start > end:
+        raise HTTPException(422, "年代范围无效")
+    conditions, args = collection_conditions(scope, q, museum, motif, evidence, start, end)
+    where = " WHERE " + " AND ".join(conditions) if conditions else ""
+    with database() as db:
+        records = [json.loads(r[0]) for r in db.execute("SELECT c.record_json FROM cleaned_objects c" + where, args)]
+
+    def counts(key):
+        c = Counter()
+        for r in records:
+            c.update(set(r.get(key) or []))
+        return [{"value": k, "count": v} for k, v in sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))]
+
+    src = Counter(g for r in records for g in evidence_groups(r))
+    dated = [r for r in records if r.get("起始年") is not None and r.get("终止年") is not None]
+    basis = Counter(r.get("年代依据", "未知") for r in records)
+    return {
+        "total": len(records),
+        "museums": counts("博物馆"),
+        "categories": counts("分类"),
+        "materials": counts("材质"),
+        "techniques": counts("技法"),
+        "motifs": counts("纹样"),
+        "evidenceSources": [{"value": g, "count": src.get(g, 0)} for g in EVIDENCE_GROUPS],
+        "dates": {
+            "withRange": len(dated), "unknown": len(records) - len(dated),
+            "startMin": min((r["起始年"] for r in dated), default=None),
+            "startMax": max((r["起始年"] for r in dated), default=None),
+            "endMin": min((r["终止年"] for r in dated), default=None),
+            "endMax": max((r["终止年"] for r in dated), default=None),
+            "basis": dict(sorted(basis.items(), key=lambda kv: (-kv[1], kv[0]))),
+        },
+    }
 
 
 @app.get(API+"/collection/atlas")

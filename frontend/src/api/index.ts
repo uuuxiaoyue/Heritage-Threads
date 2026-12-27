@@ -46,6 +46,7 @@ export interface CleanedRecord {
   来源地原文: string;
   作者: string;
   未映射词: Record<string, string[]>;
+  AI补充?: Record<string, unknown>;
 }
 export interface PictureCandidate {
   filename: string;
@@ -60,10 +61,33 @@ export interface CollectionItem extends CleanedRecord {
   候选缩略图: string | null;
 }
 export interface CollectionPage { total: number; items: CollectionItem[]; offset: number; limit: number }
-export interface CollectionFacets { museums: string[]; motifs: string[] }
+export type EvidenceGroup = "AAT" | "Metadata" | "描述" | "描述推断" | "视觉API";
+export interface CollectionFacets { museums: string[]; motifs: string[]; evidenceSources: Record<EvidenceGroup, number> }
+export interface CountStat { value: string; count: number }
+export interface DateCoverage {
+  withRange: number;
+  unknown: number;
+  startMin: number | null;
+  startMax: number | null;
+  endMin: number | null;
+  endMax: number | null;
+  basis: Record<string, number>;
+}
+export interface CollectionStats {
+  total: number;
+  museums: CountStat[];
+  categories: CountStat[];
+  materials: CountStat[];
+  techniques: CountStat[];
+  motifs: CountStat[];
+  evidenceSources: CountStat[];
+  dates: DateCoverage;
+}
 export const getCollection = (params: URLSearchParams, signal?: AbortSignal) =>
   get<CollectionPage>("collection?" + params.toString(), signal);
 export const getCollectionFacets = (signal?: AbortSignal) => get<CollectionFacets>("collection/facets", signal);
+export const getCollectionStats = (params: URLSearchParams, signal?: AbortSignal) =>
+  get<CollectionStats>("collection/stats?" + params.toString(), signal);
 export const getCleaned = (signal?: AbortSignal) => get<CleanedRecord[]>("cleaned", signal);
 export const getPictureCandidates = (id: string, signal?: AbortSignal) =>
   get<PictureCandidate[]>("objects/" + encodeURIComponent(id) + "/candidates", signal);

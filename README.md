@@ -62,7 +62,7 @@ npm --prefix frontend run build
 .venv/Scripts/python -m pytest backend -q
 ```
 
-`pipeline.build --check`检查基础库/图片；`audit_data_pack.py`再检查最终records与SQLite展平列、天文纪年、overview分组/统计、候选视图等全量一致性（当前18项）。AI推断/低置信补充仍在数据包内，页面自行选择展示；详情见 [数据补充与修复说明](docs/数据补充与修复说明_20261227.md) 与 [数据契约](docs/data-contract.md)。
+`pipeline.build --check`检查基础库/图片；`audit_data_pack.py`再检查最终records与SQLite展平列、天文纪年、overview分组/统计、候选视图等全量一致性（当前18项）。AI推断/低置信补充仍在数据包内，页面自行选择展示；详情见 [数据补充与修复说明](docs/数据补充与修复说明.md) 与 [数据契约](docs/data-contract.md)。
 
 ## 常见问题
 
@@ -73,6 +73,6 @@ npm --prefix frontend run build
 
 ## 进一步阅读
 
-[架构](docs/architecture.md) · [数据契约](docs/data-contract.md) · [数据目录](docs/data-layout.md) · [数据补充与修复说明](docs/数据补充与修复说明_20261227.md) · [协作分工](docs/collaboration.md) · [公共工具](docs/shared-tools.md) · [素材出处](SOURCES.md)
+[架构](docs/architecture.md) · [数据契约](docs/data-contract.md) · [数据目录](docs/data-layout.md) · [数据补充与修复说明](docs/数据补充与修复说明.md) · [协作分工](docs/collaboration.md) · [公共工具](docs/shared-tools.md) · [素材出处](SOURCES.md)
 
 原始数据、媒体、数据库及个人配置不提交 Git。未核定公开许可的资源不得公开发布。
